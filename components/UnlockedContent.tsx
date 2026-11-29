@@ -304,8 +304,10 @@ export default function UnlockedContent({
           <span className="font-serif font-medium text-amber-950">香气建议：</span>
           {advice.relationAdvice}
         </p>
-        {/* F3：更深一层（离线生成，查不到就不渲染） */}
-        <UnlockDeepText personality={personalityName} block="relation" />
+        {/* F3：更深一层（离线生成，查不到就不渲染；整体收起，提示行挂 AI 标识） */}
+        <CollapsibleSection title="更深一层" moreLabel="展开" aiGenerated>
+          <UnlockDeepText personality={personalityName} block="relation" inCollapsible />
+        </CollapsibleSection>
       </section>
 
       {/* ── 三个功能入口（共享组件：朋友契合度 / 今日穿香 / 今日香签）── */}
