@@ -26,6 +26,7 @@ import PerfumeBottle from '@/components/PerfumeBottle';
 import RadarChart from '@/components/RadarChart';
 import UnlockDeepText from '@/components/UnlockDeepText';
 import CollapsibleBlock from '@/components/CollapsibleBlock';
+import CollapsibleSection from '@/components/CollapsibleSection';
 import ResultSectionNav, { type NavStatus } from '@/components/ResultSectionNav';
 import { isPromoFree, getPromoRemainingMs } from '@/lib/payment';
 import { SECTIONS } from '@/lib/resultSections';
@@ -207,8 +208,7 @@ export default function UnlockedContent({
           <h2 className="font-serif text-xl font-medium text-amber-950">{SECTIONS.personality.title}</h2>
           <span className="h-px w-6 bg-amber-400" />
         </div>
-        <CollapsibleBlock collapsedHeight={100}>
-          <div className="space-y-4">
+        <div className="space-y-4">
             {descriptionParagraphs.map((para, i) => (
               <p
                 key={i}
@@ -219,7 +219,6 @@ export default function UnlockedContent({
               </p>
             ))}
           </div>
-        </CollapsibleBlock>
         <div className="flex items-center justify-center gap-2 mt-6">
           <span className="h-px w-5 bg-amber-400" />
           <span className="w-1 h-1 rounded-full bg-amber-400" />
@@ -265,7 +264,7 @@ export default function UnlockedContent({
         <div className="flex items-center justify-center gap-2 mb-4">
           <span className="h-px w-8 bg-amber-400" />
         </div>
-        <h4 className="font-serif text-base font-medium text-amber-950 mb-2">推荐探索方向</h4>
+        <CollapsibleSection title="推荐探索方向" moreLabel="展开">
         <ul className="space-y-2">
           <li className="text-sm text-amber-800" style={{ lineHeight: 1.7 }}>
             · {RADAR_DIM_LABELS[getTopDimName(radarData)] ?? getTopDimName(radarData)} 是你的舒适区
@@ -277,6 +276,7 @@ export default function UnlockedContent({
             · {advice.explore2}
           </li>
         </ul>
+        </CollapsibleSection>
       </section>
 
       {/* ━━━ 关系解读 ━━━ */}
@@ -300,12 +300,10 @@ export default function UnlockedContent({
             </p>
           </div>
         </div>
-        <CollapsibleBlock collapsedHeight={52} moreLabel="展开香气建议">
-          <p className="text-sm text-amber-800 leading-relaxed">
-            <span className="font-serif font-medium text-amber-950">香气建议：</span>
-            {advice.relationAdvice}
-          </p>
-        </CollapsibleBlock>
+        <p className="text-sm text-amber-800 leading-relaxed">
+          <span className="font-serif font-medium text-amber-950">香气建议：</span>
+          {advice.relationAdvice}
+        </p>
         {/* F3：更深一层（离线生成，查不到就不渲染） */}
         <UnlockDeepText personality={personalityName} block="relation" />
       </section>
@@ -364,8 +362,10 @@ export default function UnlockedContent({
             试着这周做一件“不像你”的事
           </p>
         </div>
-        {/* F3：更深一层（墨底配色） */}
-        <UnlockDeepText personality={personalityName} block="hidden" tone="dark" />
+        {/* F3：更深一层（墨底配色，整体收起） */}
+        <CollapsibleSection title="更深一层" moreLabel="展开" tone="dark" aiGenerated>
+          <UnlockDeepText personality={personalityName} block="hidden" tone="dark" inCollapsible />
+        </CollapsibleSection>
       </section>
 
       {/* ━━━ 反差香 ━━━ */}
@@ -381,8 +381,10 @@ export default function UnlockedContent({
         <div className="flex justify-center">
           <ContrastCard contrast={contrast} match={contrastMatch} direction={personality.direction} />
         </div>
-        {/* F3：更深一层（为什么需要一支「不像自己」的香） */}
-        <UnlockDeepText personality={personalityName} block="contrast" />
+        {/* F3：更深一层（为什么需要一支「不像自己」的香，整体收起） */}
+        <CollapsibleSection title="更深一层" moreLabel="展开" aiGenerated>
+          <UnlockDeepText personality={personalityName} block="contrast" inCollapsible />
+        </CollapsibleSection>
         {/* A 组卖点：反差香卡导出（墨底「你的反面」，解锁后才可见） */}
         <div className="mt-4">
           <SaveCardButton
@@ -415,7 +417,9 @@ export default function UnlockedContent({
         </p>
         {/* F3：更深一层（怎么用这份底稿，而不是它包含什么） */}
         <div className="mt-2">
-          <UnlockDeepText personality={personalityName} block="blueprint" />
+          <CollapsibleSection title="更深一层" moreLabel="展开" aiGenerated>
+            <UnlockDeepText personality={personalityName} block="blueprint" inCollapsible />
+          </CollapsibleSection>
         </div>
       </section>
     </div>

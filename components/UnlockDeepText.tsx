@@ -17,12 +17,16 @@ export default function UnlockDeepText({
   block,
   tone = "light",
   className = "",
+  inCollapsible = false,
 }: {
   personality: string;
   block: UnlockDeepBlock;
   /** dark 用于墨底区块（隐藏人格面） */
   tone?: "light" | "dark";
   className?: string;
+  /** 被 CollapsibleSection 包裹时：标题与 AiBadge 已由外层提示行常驻显示，
+   *  正文里不再重复渲染，避免展开后出现两个「更深一层」和两个标识。 */
+  inCollapsible?: boolean;
 }) {
   const text = getUnlockDeep(personality, block);
   if (!text) return null;
@@ -37,16 +41,18 @@ export default function UnlockDeepText({
         borderTop: `1px dashed ${dark ? "rgba(212,165,116,0.35)" : "rgba(168,136,78,0.35)"}`,
       }}
     >
-      <div
-        style={{
-          fontSize: "10px",
-          letterSpacing: "0.24em",
-          color: dark ? "#D4A574" : "#A8884E",
-          marginBottom: 7,
-        }}
-      >
-        更 深 一 层
-      </div>
+      {!inCollapsible && (
+        <div
+          style={{
+            fontSize: "10px",
+            letterSpacing: "0.24em",
+            color: dark ? "#D4A574" : "#A8884E",
+            marginBottom: 7,
+          }}
+        >
+          更 深 一 层
+        </div>
+      )}
       <p
         style={{
           fontFamily: "Noto Serif SC, serif",
@@ -60,9 +66,11 @@ export default function UnlockDeepText({
       >
         {text}
       </p>
-      <div style={{ marginTop: 9 }}>
-        <AiBadge />
-      </div>
+      {!inCollapsible && (
+        <div style={{ marginTop: 9 }}>
+          <AiBadge />
+        </div>
+      )}
     </div>
   );
 }
