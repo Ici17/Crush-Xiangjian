@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { isWechatBrowser, PRICE_CONFIG, initiatePayment, type PriceKey } from "@/lib/payment";
 import { track } from "@/lib/analytics";
 import ScarcityStrip from "./ScarcityStrip";
-import InviteDiscountPanel from "./InviteDiscountPanel";
+// 邀请抵扣区块暂时下架（2026-12-02 用户要求）；InviteDiscountPanel.tsx 文件保留，
+// 恢复时把 import 与两处 <InviteDiscountPanel> 渲染加回即可。
 
 // 支付产品 ID 映射已移除;未来接入微信/支付宝/Stripe 时在此登记。
 
@@ -15,41 +16,50 @@ interface PaymentModalProps {
   context?: PaymentContext;
   onSuccess: (priceKey: PriceKey) => void;
   onClose: () => void;
-  /** 付费墙增强（2026-12-02）：稀缺条 + 邀请抵扣。由 ResultInner 传入，
-   *  与页面（旧内联墙）共用同一份状态，避免两处价格/文案分叉。 */
-  paywall?: {
-    totalCompleted: number;
-    canDiscount: boolean;
-    savePrice: string;
-    currentPrice: string;
-    copiedInvite: boolean;
-    onCopyInvite: () => void;
-  };
+  /** 付费墙增强（2026-12-02）：邀请抵扣曾在此，现暂时下架；
+   *  恢复时把 InviteDiscountPanel 的 props 加回这里与页面调用处即可。 */
 }
 
 /** 支付弹窗：创建支付会话 → 跳转收银台 → 支付后返回解锁 */
 const CONTEXT_COPY: Record<PaymentContext, { title: string; subtitle: string; benefits: string[]; cta: string }> = {
   full: {
-    title: '解锁完整版',
-    subtitle: '完整报告 · 6 大模块全部解锁',
-    benefits: ['隐藏人格面', '反差香推荐', '气味底稿', '用香哲学', '关系解读全篇', '朋友契合度'],
+    title: '解锁完整版报告',
+    subtitle: '从人格侧写到用香清单 · 完整版 9 个章节一次看全',
+    benefits: [
+      '完整性格解读与用香哲学',
+      '香调偏好全解 + 4 个场景用法',
+      '关系解读：初见 / 亲密 / 香气建议',
+      '隐藏人格面 · 你不知道的自己',
+      '反差香：一支不像你的香',
+      '气味底稿：带去香水店的选香清单',
+    ],
     cta: '去支付',
   },
   perfume: {
     title: '查看完整香调档案',
-    subtitle: '3 支本命香水的前中后调、品牌故事与适配场景',
-    benefits: ['3 支本命香水完整档案', '前调 · 中调 · 后调解析', '每支香的用香场景', '品牌灵感与香材故事'],
+    subtitle: '3 支本命香 · 从香调到场景的完整档案',
+    benefits: [
+      '3 支本命香完整档案',
+      '前调 · 中调 · 后调逐层拆解',
+      '每支香的适配场景与用法',
+      '为什么是这几支：专属解读',
+    ],
     cta: '解锁查看',
   },
   preference: {
-    title: '获取专属用香指南',
-    subtitle: '基于你的香气人格 × 雷达偏好，生成 4 个具体用香方向',
-    benefits: ['你的香气舒适区分析', '进阶探索方向', '约会 / 办公 / 旅行场景建议', '与本命香的搭配逻辑'],
+    title: '解锁专属用香指南',
+    subtitle: '六维香气偏好 × 4 个生活场景 · 一份能直接照着用的指南',
+    benefits: [
+      '六维雷达完整偏好解析',
+      '推荐探索方向：进阶香调建议',
+      '约会 / 办公 / 旅行 / 日常 4 个场景用法',
+      '与本命香搭配的选香思路',
+    ],
     cta: '解锁指南',
   },
 };
 
-export default function PaymentModal({ priceKey, context = 'full', onSuccess, onClose, paywall }: PaymentModalProps) {
+export default function PaymentModal({ priceKey, context = 'full', onSuccess, onClose }: PaymentModalProps) {
   const config = PRICE_CONFIG[priceKey];
   const ctx = CONTEXT_COPY[context];
   const amountYuan = (config.amount / 100).toFixed(1);
@@ -121,16 +131,6 @@ export default function PaymentModal({ priceKey, context = 'full', onSuccess, on
           <p className="text-amber-600 text-xs mb-4 leading-relaxed">{ctx.subtitle}</p>
           {/* 付费墙：微信内也展示同样内容（避免两分支信息不一致） */}
           <ScarcityStrip />
-          {paywall && (
-            <InviteDiscountPanel
-              totalCompleted={paywall.totalCompleted}
-              canDiscount={paywall.canDiscount}
-              savePrice={paywall.savePrice}
-              currentPrice={paywall.currentPrice}
-              copiedInvite={paywall.copiedInvite}
-              onCopyInvite={paywall.onCopyInvite}
-            />
-          )}
           <div className="py-6 text-center">
             <div className="text-4xl mb-3">↗</div>
             <p className="text-amber-800 text-sm leading-relaxed">
@@ -200,17 +200,7 @@ export default function PaymentModal({ priceKey, context = 'full', onSuccess, on
         {/* 付费墙：稀缺条（倒计时 + 今日解锁人数，伪数据不接埋点） */}
         <ScarcityStrip />
 
-        {/* 付费墙：邀请 3 人抵扣 ¥9（状态由 ResultInner 传入，单一来源） */}
-        {paywall && (
-          <InviteDiscountPanel
-            totalCompleted={paywall.totalCompleted}
-            canDiscount={paywall.canDiscount}
-            savePrice={paywall.savePrice}
-            currentPrice={paywall.currentPrice}
-            copiedInvite={paywall.copiedInvite}
-            onCopyInvite={paywall.onCopyInvite}
-          />
-        )}
+        {/* 邀请抵扣区块 2026-12-02 暂时下架，见文件头注释 */}
 
         {/* 错误提示 */}
         {error && (
