@@ -694,7 +694,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         )}
 
         {/* ━━━ 人格揭晓区（整块点进完整版）━━━ */}
-        <FreeBlockLink label="人格揭晓" hint="看完整人格侧写" unlocked={unlocked} onLocked={openFullFromBlock}>
+        <FreeBlockLink label="人格揭晓" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section
           className="relative flex flex-col items-center justify-center text-center px-6 pt-8 mb-5 min-h-[200px]"
           aria-label="人格揭晓"
@@ -794,7 +794,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {mode === 'free' && (
           <>
             {/* ━━━ 雷达图（整块点进完整版）━━━ */}
-            <FreeBlockLink label="香气光谱" hint="看六维完整解析" unlocked={unlocked} onLocked={openFullFromBlock}>
+            <FreeBlockLink label="香气光谱" unlocked={unlocked} onLocked={openFullFromBlock}>
             <section className="px-6 mb-6" aria-label="香气光谱雷达图">
           <h3
             className="font-serif text-amber-950 text-center mb-2 text-xl"
@@ -849,7 +849,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         </FreeBlockLink>
 
         {/* ━━━ 令人心动的瞬间（整块点进完整版）━━━ */}
-        <FreeBlockLink label="心动瞬间" hint="看完整场景解读" unlocked={unlocked} onLocked={openFullFromBlock}>
+        <FreeBlockLink label="心动瞬间" unlocked={unlocked} onLocked={openFullFromBlock}>
         <MemorySceneSection
           personalityName={personalityName}
           perfume={displayPerfumes.find(p => p.role === 'signature')}
@@ -1077,7 +1077,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {mode === 'free' && (
         <>
         {/* ━━━ 免费内容：性格解读（整块点进完整版）━━━ */}
-        <FreeBlockLink label="性格解读" hint="看完整性格解读" unlocked={unlocked} onLocked={openFullFromBlock}>
+        <FreeBlockLink label="性格解读" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section className="px-6 mb-10" aria-label="性格解读">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
@@ -1101,7 +1101,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         </FreeBlockLink>
 
         {/* ━━━ 免费内容：用香哲学（整块点进完整版）━━━ */}
-        <FreeBlockLink label="用香哲学" hint="查看场合用法" unlocked={unlocked} onLocked={openFullFromBlock}>
+        <FreeBlockLink label="用香哲学" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section className="px-6 mb-10" aria-label="用香哲学">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
