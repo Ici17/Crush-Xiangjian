@@ -1453,6 +1453,14 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             setPayKey(null);
           }}
           onClose={() => setPayKey(null)}
+          paywall={{
+            totalCompleted: inviteStatus.totalCompleted,
+            canDiscount: inviteStatus.canDiscount,
+            savePrice,
+            currentPrice,
+            copiedInvite,
+            onCopyInvite: handleCopyInvite,
+          }}
         />
       )}
 

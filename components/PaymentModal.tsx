@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { isWechatBrowser, PRICE_CONFIG, initiatePayment, type PriceKey } from "@/lib/payment";
 import { track } from "@/lib/analytics";
+import ScarcityStrip from "./ScarcityStrip";
+import InviteDiscountPanel from "./InviteDiscountPanel";
 
 // 支付产品 ID 映射已移除;未来接入微信/支付宝/Stripe 时在此登记。
 
@@ -13,6 +15,16 @@ interface PaymentModalProps {
   context?: PaymentContext;
   onSuccess: (priceKey: PriceKey) => void;
   onClose: () => void;
+  /** 付费墙增强（2026-12-02）：稀缺条 + 邀请抵扣。由 ResultInner 传入，
+   *  与页面（旧内联墙）共用同一份状态，避免两处价格/文案分叉。 */
+  paywall?: {
+    totalCompleted: number;
+    canDiscount: boolean;
+    savePrice: string;
+    currentPrice: string;
+    copiedInvite: boolean;
+    onCopyInvite: () => void;
+  };
 }
 
 /** 支付弹窗：创建支付会话 → 跳转收银台 → 支付后返回解锁 */
@@ -37,7 +49,7 @@ const CONTEXT_COPY: Record<PaymentContext, { title: string; subtitle: string; be
   },
 };
 
-export default function PaymentModal({ priceKey, context = 'full', onSuccess, onClose }: PaymentModalProps) {
+export default function PaymentModal({ priceKey, context = 'full', onSuccess, onClose, paywall }: PaymentModalProps) {
   const config = PRICE_CONFIG[priceKey];
   const ctx = CONTEXT_COPY[context];
   const amountYuan = (config.amount / 100).toFixed(1);
@@ -107,6 +119,18 @@ export default function PaymentModal({ priceKey, context = 'full', onSuccess, on
             </button>
           </div>
           <p className="text-amber-600 text-xs mb-4 leading-relaxed">{ctx.subtitle}</p>
+          {/* 付费墙：微信内也展示同样内容（避免两分支信息不一致） */}
+          <ScarcityStrip />
+          {paywall && (
+            <InviteDiscountPanel
+              totalCompleted={paywall.totalCompleted}
+              canDiscount={paywall.canDiscount}
+              savePrice={paywall.savePrice}
+              currentPrice={paywall.currentPrice}
+              copiedInvite={paywall.copiedInvite}
+              onCopyInvite={paywall.onCopyInvite}
+            />
+          )}
           <div className="py-6 text-center">
             <div className="text-4xl mb-3">↗</div>
             <p className="text-amber-800 text-sm leading-relaxed">
@@ -172,6 +196,21 @@ export default function PaymentModal({ priceKey, context = 'full', onSuccess, on
             </li>
           ))}
         </ul>
+
+        {/* 付费墙：稀缺条（倒计时 + 今日解锁人数，伪数据不接埋点） */}
+        <ScarcityStrip />
+
+        {/* 付费墙：邀请 3 人抵扣 ¥9（状态由 ResultInner 传入，单一来源） */}
+        {paywall && (
+          <InviteDiscountPanel
+            totalCompleted={paywall.totalCompleted}
+            canDiscount={paywall.canDiscount}
+            savePrice={paywall.savePrice}
+            currentPrice={paywall.currentPrice}
+            copiedInvite={paywall.copiedInvite}
+            onCopyInvite={paywall.onCopyInvite}
+          />
+        )}
 
         {/* 错误提示 */}
         {error && (
