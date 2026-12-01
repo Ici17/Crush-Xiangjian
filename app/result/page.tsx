@@ -37,6 +37,8 @@ import PaymentModal, { type PaymentContext } from '@/components/PaymentModal';
 import UnlockedContent, { detectFamily, FAMILY_COLORS, FAMILY_BG } from '@/components/UnlockedContent';
 import ScarcityStrip from '@/components/ScarcityStrip';
 import FreePageTeasers from '@/components/FreePageTeasers';
+import FreeBlockLink from '@/components/FreeBlockLink';
+import SectionTitleLink from '@/components/SectionTitleLink';
 import ResultFeatureLinks from '@/components/ResultFeatureLinks';
 import { markPaid, getPaidLevel, PRICE_CONFIG, isPromoFree, formatPromoRemaining, getPromoRemainingMs, type PriceKey } from '@/lib/payment';
 import RadarChart from '@/components/RadarChart';
@@ -684,7 +686,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
           </div>
         )}
 
-        {/* ━━━ 人格揭晓区 ━━━ */}
+        {/* ━━━ 人格揭晓区（整块点进完整版）━━━ */}
+        <FreeBlockLink label="人格揭晓">
         <section
           className="relative flex flex-col items-center justify-center text-center px-6 pt-8 mb-5 min-h-[200px]"
           aria-label="人格揭晓"
@@ -761,6 +764,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
           )}
           </div>
         </section>
+        </FreeBlockLink>
 
         {/* ━━━ ⑦ 合香回流 banner：来自朋友的合香邀请 ━━━ */}
         {revealed && params.get('cp') && (
@@ -782,7 +786,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {/* ━━━ 锁定态：雷达图 + 本命香水（免费页专属，限免期也显示）━━━ */}
         {mode === 'free' && (
           <>
-            {/* ━━━ 雷达图（纳入首屏可见区）━━━ */}
+            {/* ━━━ 雷达图（整块点进完整版）━━━ */}
+            <FreeBlockLink label="香气光谱">
             <section className="px-6 mb-6" aria-label="香气光谱雷达图">
           <h3
             className="font-serif text-amber-950 text-center mb-2 text-xl"
@@ -834,20 +839,19 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             </div>
           )}
         </section>
+        </FreeBlockLink>
 
-        {/* ━━━ 令人心动的瞬间 ━━━ */}
+        {/* ━━━ 令人心动的瞬间（整块点进完整版）━━━ */}
+        <FreeBlockLink label="心动瞬间">
         <MemorySceneSection
           personalityName={personalityName}
           perfume={displayPerfumes.find(p => p.role === 'signature')}
         />
+        </FreeBlockLink>
 
-        {/* ━━━ 本命香水 ━━━ */}
+        {/* ━━━ 本命香水（标题点进完整版；卡片按钮与横滑保留）━━━ */}
         <section className="px-6 mb-10" aria-label="本命香水推荐">
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <span className="h-px w-6 bg-amber-400" />
-            <h2 className="font-serif text-xl font-medium text-amber-950">本命香水</h2>
-            <span className="h-px w-6 bg-amber-400" />
-          </div>
+          <SectionTitleLink title="本命香水" />
           <p className="text-center text-amber-700 mb-6" style={{ fontSize: '14px' }}>
             三支香气，与你的灵魂产生共振
           </p>
@@ -1065,7 +1069,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
 
         {mode === 'free' && (
         <>
-        {/* ━━━ 免费内容：性格解读 ━━━ */}
+        {/* ━━━ 免费内容：性格解读（整块点进完整版）━━━ */}
+        <FreeBlockLink label="性格解读">
         <section className="px-6 mb-10" aria-label="性格解读">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
@@ -1086,8 +1091,10 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             </span>
           </div>
         </section>
+        </FreeBlockLink>
 
-        {/* ━━━ 免费内容：用香哲学 ━━━ */}
+        {/* ━━━ 免费内容：用香哲学（整块点进完整版）━━━ */}
+        <FreeBlockLink label="用香哲学">
         <section className="px-6 mb-10" aria-label="用香哲学">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
@@ -1098,14 +1105,11 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             {getUsagePhilosophy(personalityName)}
           </p>
         </section>
+        </FreeBlockLink>
 
-        {/* ━━━ 免费内容：香调偏好 ━━━ */}
+        {/* ━━━ 免费内容：香调偏好（标题点进完整版；数据条与按钮保留）━━━ */}
         <section className="px-6 mb-10" aria-label="香调偏好">
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <span className="h-px w-6 bg-amber-400" />
-            <h2 className="font-serif text-xl font-medium text-amber-950">香调偏好</h2>
-            <span className="h-px w-6 bg-amber-400" />
-          </div>
+          <SectionTitleLink title="香调偏好" />
           {/* 6 维度数据条（始终清晰：免费内容）*/}
           <div className="mb-6">
             <ScentPreferenceBar
