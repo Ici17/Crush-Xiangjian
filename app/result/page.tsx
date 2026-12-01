@@ -575,6 +575,13 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
     track('unlock_success', { level: paidLevel });
   }, [paidLevel]);
 
+  // 免费页区块点击统一走这套：限免/已付费直接进完整版，未付费弹支付弹窗。
+  // 与底部 CTA 的 onUnlock 完全同一分支，活动一结束自动切成付费弹窗，无需再改。
+  const openFullFromBlock = useCallback(() => {
+    if (unlocked) window.location.href = '/result/full';
+    else { setPayContext('full'); setPayKey(currentKey); }
+  }, [unlocked, currentKey]);
+
   return (
     <main className="app-shell">
       {/* 内容滚动容器：刻意**不写** overflow-y-auto。
@@ -687,7 +694,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         )}
 
         {/* ━━━ 人格揭晓区（整块点进完整版）━━━ */}
-        <FreeBlockLink label="人格揭晓">
+        <FreeBlockLink label="人格揭晓" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section
           className="relative flex flex-col items-center justify-center text-center px-6 pt-8 mb-5 min-h-[200px]"
           aria-label="人格揭晓"
@@ -787,7 +794,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {mode === 'free' && (
           <>
             {/* ━━━ 雷达图（整块点进完整版）━━━ */}
-            <FreeBlockLink label="香气光谱">
+            <FreeBlockLink label="香气光谱" unlocked={unlocked} onLocked={openFullFromBlock}>
             <section className="px-6 mb-6" aria-label="香气光谱雷达图">
           <h3
             className="font-serif text-amber-950 text-center mb-2 text-xl"
@@ -842,7 +849,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         </FreeBlockLink>
 
         {/* ━━━ 令人心动的瞬间（整块点进完整版）━━━ */}
-        <FreeBlockLink label="心动瞬间">
+        <FreeBlockLink label="心动瞬间" unlocked={unlocked} onLocked={openFullFromBlock}>
         <MemorySceneSection
           personalityName={personalityName}
           perfume={displayPerfumes.find(p => p.role === 'signature')}
@@ -851,7 +858,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
 
         {/* ━━━ 本命香水（标题点进完整版；卡片按钮与横滑保留）━━━ */}
         <section className="px-6 mb-10" aria-label="本命香水推荐">
-          <SectionTitleLink title="本命香水" />
+          <SectionTitleLink title="本命香水" unlocked={unlocked} onLocked={openFullFromBlock} />
           <p className="text-center text-amber-700 mb-6" style={{ fontSize: '14px' }}>
             三支香气，与你的灵魂产生共振
           </p>
@@ -1070,7 +1077,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {mode === 'free' && (
         <>
         {/* ━━━ 免费内容：性格解读（整块点进完整版）━━━ */}
-        <FreeBlockLink label="性格解读">
+        <FreeBlockLink label="性格解读" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section className="px-6 mb-10" aria-label="性格解读">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
@@ -1094,7 +1101,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         </FreeBlockLink>
 
         {/* ━━━ 免费内容：用香哲学（整块点进完整版）━━━ */}
-        <FreeBlockLink label="用香哲学">
+        <FreeBlockLink label="用香哲学" unlocked={unlocked} onLocked={openFullFromBlock}>
         <section className="px-6 mb-10" aria-label="用香哲学">
           <div className="flex items-center justify-center gap-3 mb-6">
             <span className="h-px w-6 bg-amber-400" />
@@ -1109,7 +1116,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
 
         {/* ━━━ 免费内容：香调偏好（标题点进完整版；数据条与按钮保留）━━━ */}
         <section className="px-6 mb-10" aria-label="香调偏好">
-          <SectionTitleLink title="香调偏好" />
+          <SectionTitleLink title="香调偏好" unlocked={unlocked} onLocked={openFullFromBlock} />
           {/* 6 维度数据条（始终清晰：免费内容）*/}
           <div className="mb-6">
             <ScentPreferenceBar

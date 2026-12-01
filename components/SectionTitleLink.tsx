@@ -13,14 +13,27 @@
 import Link from "next/link";
 import { track } from "@/lib/analytics";
 
-export default function SectionTitleLink({ title }: { title: string }) {
+export default function SectionTitleLink({
+  title,
+  unlocked,
+  onLocked,
+}: {
+  title: string;
+  /** 限免期或已付费 → 直接跳；否则拦截点击改为弹付费窗 */
+  unlocked: boolean;
+  onLocked: () => void;
+}) {
   return (
     <Link
       href="/result/full"
       className="flex items-center justify-center gap-3 mb-6"
       aria-label={`${title}，查看完整版`}
-      onClick={() => {
-        try { track("full_report_open", { source: `result_title:${title}`, unlocked: true }); } catch { /* ignore */ }
+      onClick={(e) => {
+        if (!unlocked) {
+          e.preventDefault();
+          onLocked();
+        }
+        try { track("full_report_open", { source: `result_title:${title}`, unlocked }); } catch { /* ignore */ }
       }}
     >
       <span aria-hidden className="h-px w-6 bg-amber-400" />

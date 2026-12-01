@@ -24,11 +24,16 @@ export default function FreeBlockLink({
   children,
   className = "",
   label,
+  unlocked,
+  onLocked,
 }: {
   children: ReactNode;
   className?: string;
   /** 无障碍标签：这个区块点击后会跳完整版 */
   label: string;
+  /** 限免期或已付费 → 直接跳；否则拦截点击改为弹付费窗 */
+  unlocked: boolean;
+  onLocked: () => void;
 }) {
   return (
     <div className={`relative ${className}`}>
@@ -36,9 +41,13 @@ export default function FreeBlockLink({
         href="/result/full"
         className="absolute inset-0 z-0"
         aria-label={`${label}，查看完整版`}
-        onClick={() => {
+        onClick={(e) => {
+          if (!unlocked) {
+            e.preventDefault();
+            onLocked();
+          }
           try {
-            track("full_report_open", { source: `result_block:${label}`, unlocked: true });
+            track("full_report_open", { source: `result_block:${label}`, unlocked });
           } catch {
             /* 埋点不影响跳转 */
           }
