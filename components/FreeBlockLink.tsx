@@ -14,6 +14,10 @@
  *   3. 区块内需要保留的按钮，由调用方给 `pointer-events-auto relative z-10` 恢复
  *      —— 这样点按钮走原逻辑、点其余空白处跳完整版
  *   4. z-index 固定为 0，不能盖住 sticky 导航（z-50）与底部固定栏
+ *
+ * 视觉（2026-12-02 加强）：D 底部整行提示——细金线 + 衬线深墨短句 + ›（cx-nudge 微动效）。
+ * 与 CollapsibleBlock 的「展开全文」同一套语言；提示行也在 pointer-events-none 层，
+ * 点击穿透到垫底 Link。reduced-motion 由全局规则降级。
  */
 
 import Link from "next/link";
@@ -26,6 +30,7 @@ export default function FreeBlockLink({
   label,
   unlocked,
   onLocked,
+  hint = "看完整解读",
 }: {
   children: ReactNode;
   className?: string;
@@ -34,6 +39,8 @@ export default function FreeBlockLink({
   /** 限免期或已付费 → 直接跳；否则拦截点击改为弹付费窗 */
   unlocked: boolean;
   onLocked: () => void;
+  /** 底部提示短句（D 方案） */
+  hint?: string;
 }) {
   return (
     <div className={`relative ${className}`}>
@@ -53,7 +60,21 @@ export default function FreeBlockLink({
           }
         }}
       />
-      <div className="pointer-events-none relative z-10">{children}</div>
+      <div className="pointer-events-none relative z-10">
+        {children}
+        {/* D 底部整行提示：与「展开全文」同源的细金线 + 衬线深墨短句 + 微动箭头 */}
+        <span className="flex items-center justify-center gap-2 mt-1">
+          <span aria-hidden className="h-px w-8" style={{ background: "var(--cx-border-soft)" }} />
+          <span
+            className="font-serif"
+            style={{ fontSize: 12.5, color: "#8B5E3C", fontWeight: 500, letterSpacing: "0.04em" }}
+          >
+            {hint}
+          </span>
+          <span aria-hidden className="cx-nudge" style={{ fontSize: 15, color: "#A8884E", fontWeight: 700 }}>›</span>
+          <span aria-hidden className="h-px w-8" style={{ background: "var(--cx-border-soft)" }} />
+        </span>
+      </div>
     </div>
   );
 }

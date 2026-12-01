@@ -238,6 +238,18 @@
   animation: shimmer 2.5s linear infinite;
 }
 
+/* ─── 区块跳转提示：小箭头轻微呼吸位移（2px），暗示「这块可点」 ───
+   与章节标题同源的克制语言；reduced-motion 由文件末尾的全局规则自动降级
+   （animation-duration:0.01ms，不用 animation:none，否则含初始 opacity 的内容会隐形）。 */
+@keyframes cx-nudge {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(2px); }
+}
+.cx-nudge {
+  display: inline-block;
+  animation: cx-nudge 2s ease-in-out infinite;
+}
+
 /* ─── CTA 脉冲光环（双层延迟，营造呼吸感） ─── */
 @keyframes cta-pulse {
   0%   { opacity: 0.6; transform: scale(1); box-shadow: 0 0 0 0 rgba(180, 83, 9, 0.45); }
