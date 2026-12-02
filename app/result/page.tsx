@@ -18,7 +18,6 @@ import {
   getPersonalityNameFromStorage,
   getRadarScoresFromStorage,
   getPathLabelsFromStorage,
-  getScentAdvice,
   getShareQuote,
   getSharePerfumeReason,
   getSimilarPersonalities,
@@ -106,40 +105,6 @@ export function ResultSkeleton() {
       {/* 底部占位 */}
       <div className="h-20" />
     </main>
-  );
-}
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// 关系解读区块（锁定版与解锁版共用数据源）
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-function RelationAdviceSection({ personalityName }: { personalityName: string }) {
-  const advice = getScentAdvice(personalityName);
-  return (
-    <section className="px-6 mb-10" aria-label="关系解读">
-      <div className="flex items-center justify-center gap-3 mb-6">
-        <span className="h-px w-6 bg-amber-400" />
-        <h2 className="font-serif text-xl font-medium text-amber-950">关系解读</h2>
-        <span className="h-px w-6 bg-amber-400" />
-      </div>
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="bg-white border border-amber-100 rounded-xl p-4 text-left">
-          <h4 className="font-serif text-sm font-medium text-amber-950 mb-2">初见印象</h4>
-          <p className="text-sm text-amber-800 leading-relaxed">
-            {advice.firstMeeting}
-          </p>
-        </div>
-        <div className="bg-white border border-amber-100 rounded-xl p-4 text-left">
-          <h4 className="font-serif text-sm font-medium text-amber-950 mb-2">亲密时刻</h4>
-          <p className="text-sm text-amber-800 leading-relaxed">
-            {advice.intimateRelation}
-          </p>
-        </div>
-      </div>
-      <p className="text-amber-800 leading-relaxed" style={{ fontSize: '14px' }}>
-        <span className="font-serif font-medium text-amber-950">用香建议：</span>
-        {advice.relationAdvice}
-      </p>
-    </section>
   );
 }
 
@@ -1160,11 +1125,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
           </div>
         </section>
 
-        {/* ━━━ 免费内容：关系解读 ━━━ */}
-        <RelationAdviceSection personalityName={personalityName} />
-
-          {/* ━━━ 三个功能入口（共享组件：朋友契合度 / 今日穿香 / 今日香签）━━━ */}
-          <ResultFeatureLinks friendHref={friendHref} source="free" />
+        {/* 关系解读统一由下方 FreePageTeasers 渲染悬念版；三张功能卡归位到页面底部 */}
           </>
         )}
 
@@ -1180,6 +1141,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
           <FreePageTeasers
             promoFree={promoFree}
             ctaLabel={promoFree ? '查看完整版 →' : `¥${currentPrice} 解锁完整报告 →`}
+            unlocked={unlocked}
+            onLocked={openFullFromBlock}
             onUnlock={() => {
               try { track('full_report_open', { source: 'result_free', unlocked }); } catch { /* ignore */ }
               if (unlocked) window.location.href = '/result/full';
@@ -1187,6 +1150,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             }}
           />
         )}
+        {/* 三张功能入口归位到页面底部，与完整版页对称 */}
+        {mode === 'free' && <ResultFeatureLinks friendHref={friendHref} source="free" />}
         {false && (
         /* ━━━ 旧内联付费墙（保留但不再渲染）━━━ */
         <section className="px-6" aria-label="解锁完整报告">
