@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PERSONALITIES, type Personality, getPersonality } from '@/lib/personalities';
@@ -130,6 +130,21 @@ export default function LandingPage() {
     // test 也是合法直达值（结果页「测香」入口），与 MODES 白名单保持一致。
     if (m === 'daily' || m === 'scent' || m === 'test') setMode(m);
   }, []);
+
+  // 结果页「今日穿香 / 今日香签」卡片直达时，自动定位到对应功能内容，
+  // 不用从 40vh hero 顶部手动下滑。只在首次直达滚一次，手动点 tab 不触发；
+  // behavior:'auto' 无动画，天然兼容 prefers-reduced-motion，无需另判 matchMedia。
+  const didAutoScroll = useRef(false);
+  useEffect(() => {
+    if (didAutoScroll.current || typeof window === 'undefined') return;
+    const m = new URLSearchParams(window.location.search).get('mode');
+    if (m !== 'scent' && m !== 'daily') return;
+    if (mode !== m) return; // 等 mode state 更新、内容区渲染出来
+    const el = document.getElementById('home-mode-content');
+    if (!el) return;
+    didAutoScroll.current = true;
+    requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));
+  }, [mode]);
 
   const handleOpenSheet = (name: string): void => {
     const found = PERSONALITIES.find((p) => p.name === name);
@@ -522,7 +537,7 @@ export default function LandingPage() {
           轻量导语 + 选香模块 + 一条回测香的细链（scent 模式下主 CTA 不在首屏，
           用细链兜住转化，不做白底大按钮）。 */}
       {mode === 'scent' && (
-        <div className="pb-10">
+        <div id="home-mode-content" className="pb-10">
           <div className="px-5 pt-5 text-center">
             <div
               style={{
@@ -566,7 +581,11 @@ export default function LandingPage() {
         </div>
       )}
 
-      {mode === 'daily' && <DailyPanel />}
+      {mode === 'daily' && (
+        <div id="home-mode-content">
+          <DailyPanel />
+        </div>
+      )}
 
       {/* ─── 人格 Bottom Sheet(保留 framer-motion) ─── */}
       <AnimatePresence>
