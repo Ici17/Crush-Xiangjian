@@ -14,9 +14,13 @@
  *   测香 → /?mode=test   今日穿香 → /?mode=scent   今日香签 → /?mode=daily
  * 三者都在首页 useEffect 的白名单里，直达可用。
  * friendHref 由页面传入（可带 ?inv= 邀请参数），完整版页也必须传，不能丢裂变闭环。
+ *
+ * ⚠️ 2026-12-03：四张卡一律用原生 <a> + window.location.href 硬导航，不用 next/link。
+ * 用户反馈「点击没有跳转到对应页」：客户端软导航可能不重新挂载首页组件，导致首页 ?mode=
+ * 的 useEffect 不执行、tab 不切换；且结果页里的 next/link 曾出现 preventDefault 却不导航。
+ * href 语义保留（中键/右键可用），埋点仍在点击时上报。
  */
 
-import Link from "next/link";
 import { track } from "@/lib/analytics";
 
 const ITEMS = [
@@ -64,15 +68,20 @@ export default function ResultFeatureLinks({
   return (
     <div className="px-6 mb-14 space-y-3" aria-label="更多玩法">
       {ITEMS.map((item) => (
-        <Link
+        <a
           key={item.key}
           href={item.href(friendHref)}
-          onClick={() => {
+          onClick={(e) => {
+            // 硬导航而非 next/link：① 整页加载保证首页 ?mode= 的 useEffect 一定执行、tab 一定切对；
+            // ② 结果页里的 next/link 曾出现 preventDefault 却不导航（FreePageTeasers 同类坑）。
+            e.preventDefault();
+            const target = item.href(friendHref);
             try {
               track("result_feature_open", { feature: item.key, source: `result_${source}` });
             } catch {
               /* 埋点失败不影响跳转 */
             }
+            window.location.href = target;
           }}
           className="block rounded-2xl border border-amber-200 p-4 active:scale-[0.98] transition-transform hover:shadow-sm"
           style={{ background: item.bg }}
@@ -96,7 +105,7 @@ export default function ResultFeatureLinks({
               ›
             </span>
           </div>
-        </Link>
+        </a>
       ))}
     </div>
   );
