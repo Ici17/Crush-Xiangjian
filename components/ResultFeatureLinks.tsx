@@ -1,15 +1,19 @@
 "use client";
 
 /**
- * 结果页底部功能入口（三张卡片）：朋友契合度 / 今日穿香 / 今日香签。
+ * 结果页底部功能入口（四张卡片）：朋友契合度 / 今日穿香 / 今日香签 / 测香。
  *
  * 2026-11-24：免费页原本只有「朋友 + 今日香签」两张手写卡片，完整版页
  * （UnlockedContent）只有「朋友」一张，且两处样式分叉。这里抽成共享组件，
  * 两个 mode 都渲染同一套，避免以后改一处漏一处。
  *
+ * 2026-12-03：补齐首页三 tab 的直达入口 —— 原三卡只覆盖「今日穿香 / 今日香签」，
+ * 首页的「测香」tab 没有回得去的链接，现追加第四张「测香」卡（/?mode=test）。
+ *
  * 路由与首页三 tab 一致（app/page.tsx 的 MODES）：
- *   今日穿香 → /?mode=scent   今日香签 → /?mode=daily
- * 两者都已在首页 useEffect 的白名单里，直达可用。
+ *   测香 → /?mode=test   今日穿香 → /?mode=scent   今日香签 → /?mode=daily
+ * 三者都在首页 useEffect 的白名单里，直达可用。
+ * friendHref 由页面传入（可带 ?inv= 邀请参数），完整版页也必须传，不能丢裂变闭环。
  */
 
 import Link from "next/link";
@@ -39,6 +43,14 @@ const ITEMS = [
     title: "今日香签 · 看今日三笺",
     sub: "每天三笺，选一支贴合今天心情的气息",
     bg: "linear-gradient(135deg, #FDF8F3, #FFF9F2)",
+  },
+  {
+    key: "test",
+    href: () => "/?mode=test",
+    icon: "✦",
+    title: "测香 · 回首页再测一次",
+    sub: "回到测香 tab，从第一题重新出发",
+    bg: "linear-gradient(135deg, #FFF9F2, #FDF8F3)",
   },
 ] as const;
 

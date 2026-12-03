@@ -121,13 +121,14 @@ export default function LandingPage() {
   const copy = useCopy(); // L1：后台可配的展示文案；空配置时全部用原静态兜底
   const myStatus = useMyTestStatus();
 
-  // 支持 ?mode=daily（朋友页 / 结果页 / 选香模块的既有链接）与 ?mode=scent 直达。
+  // 支持 ?mode=daily（朋友页 / 结果页 / 选香模块的既有链接）、?mode=scent 与 ?mode=test 直达。
   // 白名单解析：任意字符串都不改 mode，避免脏参数把首页切到空白态。
   // 注意：刻意不用 useSearchParams —— 它是 CSR bailout hook，会让本页失去静态预渲染
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const m = new URLSearchParams(window.location.search).get('mode');
-    if (m === 'daily' || m === 'scent') setMode(m);
+    // test 也是合法直达值（结果页「测香」入口），与 MODES 白名单保持一致。
+    if (m === 'daily' || m === 'scent' || m === 'test') setMode(m);
   }, []);
 
   const handleOpenSheet = (name: string): void => {

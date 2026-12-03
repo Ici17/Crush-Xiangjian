@@ -1135,7 +1135,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
         {/* ━━━ 两页拆分（2026-11-24）━━━ */}
         {mode === 'full' ? (
           unlocked ? (
-            <UnlockedContent personalityName={personalityName} radarData={radarData} shareLink={shareLink} justPaid={justPaid} perfumes={displayPerfumes} />
+            <UnlockedContent personalityName={personalityName} radarData={radarData} shareLink={shareLink} justPaid={justPaid} perfumes={displayPerfumes} friendHref={friendHref} />
           ) : null
         ) : (
           <FreePageTeasers

@@ -72,12 +72,15 @@ export default function UnlockedContent({
   shareLink,
   justPaid = false,
   perfumes: providedPerfumes,
+  friendHref = '/friend',
 }: {
   personalityName: string;
   radarData: Record<RadarDim, number>;
   shareLink: string;
   justPaid?: boolean;
   perfumes?: PerfumeDetail[];
+  /** 可带 ?inv= 邀请参数；完整版页也必须传，避免从完整版页点「香气契合」丢裂变闭环 */
+  friendHref?: string;
 }) {
   const personality = useMemo(() => getPersonality(personalityName), [personalityName]);
   const perfumes = useMemo(
@@ -129,7 +132,8 @@ export default function UnlockedContent({
   return (
     // 间距单一来源：容器不再用 space-y（会与子块自带的 mb 叠加）。
     // 区块间主力值 mb-10（xl）；语义簇内的附属块用 mb-6（lg，见下方雷达图 section）。
-    // 最后一个直接子块不加 mb，末尾间距由父容器 pb-20 兜底。
+    // 气味底稿 section 不加 mb；末尾由 ResultFeatureLinks 的 mb-14 + 父容器 pb-20 兜底
+    //（与免费页同一套组合，两页底部留白对称）。
     <div className="animate-fadeIn">
       {justPaid && (
         <div
@@ -310,10 +314,6 @@ export default function UnlockedContent({
         </CollapsibleSection>
       </section>
 
-      {/* ── 三个功能入口（共享组件：朋友契合度 / 今日穿香 / 今日香签）── */}
-      <ResultFeatureLinks source="full" />
-
-
       {/* ── 隐藏人格面：深色杂志区块 ── */}
       <section
         id="sec-hidden"
@@ -424,6 +424,9 @@ export default function UnlockedContent({
           </CollapsibleSection>
         </div>
       </section>
+
+      {/* ── 四个功能入口归位到页面底部，与免费页对称；friendHref 带上邀请参数 ── */}
+      <ResultFeatureLinks friendHref={friendHref} source="full" />
     </div>
   );
 }
