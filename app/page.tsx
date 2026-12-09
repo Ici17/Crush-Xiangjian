@@ -146,6 +146,17 @@ export default function LandingPage() {
     requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }, [mode]);
 
+  // 吸顶栏：首屏保持透明以留住深色 hero 氛围；一旦滚动整条变实心米白，
+  // 把后面透上来的渐变 / 文字 / 卡片完全挡住（用户要求「不要漏出背景内容」）。
+  // passive scroll 监听；transition-colors 由全局 reduced-motion 规则降级。
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const handleOpenSheet = (name: string): void => {
     const found = PERSONALITIES.find((p) => p.name === name);
     setSelected(found ?? PERSONALITIES[0]);
@@ -181,13 +192,16 @@ export default function LandingPage() {
       <div className="max-w-[430px] mx-auto relative">
         {/* ─── 1 Top Navigation 已删除(Adam 反馈,CRUSH FRAGRANCE 文字标 + 查看示例报告按钮全部移除) ─── */}
 
-        {/* ─── 顶部胶囊切换：测香 / 今日穿香 / 今日香签（sticky 常驻）───
+        {/* ─── 顶部胶囊切换：固定吸顶（sticky 常驻 + 滚动后实心）───
             三项由 MODES 一处定义，点选即埋 home_tab_view。
             ⚠️ h-14 + -mb-14 抵消：容器有真实高度让 sticky 生效，却不占文档流，
-            40vh hero 与主 CTA 的首屏位置不变；pointer-events-none 让容器不吃 hero 点击。
+            40vh hero 与主 CTA 的首屏位置不变。
             ⚠️ main 必须用 overflow-x-clip 而非 hidden —— hidden 会创建滚动容器让 sticky 失效。
-            85% 墨色底保证滚到米白内容区时浅色文字仍清晰。 */}
-        <div className="sticky top-0 z-30 h-14 -mb-14 flex items-start justify-center pt-4 px-4 pointer-events-none">
+            ⚠️ 首屏透明留住深色 hero；滚动后整条 bg 实心米白 + 底部细金线，
+            后面的渐变/文字/卡片不再从条内透出来，且吃掉该区域的点击避免误触。 */}
+        <div
+          className={`sticky top-0 z-30 h-14 -mb-14 flex items-start justify-center pt-4 px-4 border-b transition-colors duration-200 ${scrolled ? 'bg-[#FAF3EA] border-[#A8884E]/25 pointer-events-auto' : 'bg-transparent border-transparent pointer-events-none'}`}
+        >
           <div className="inline-flex items-center bg-[#2C1810]/85 border border-[#D4A574]/50 rounded-full p-1 backdrop-blur-sm pointer-events-auto">
               {MODES.map((m) => (
                 <button
