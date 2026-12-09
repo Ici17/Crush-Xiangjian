@@ -164,7 +164,7 @@ export default function LandingPage() {
   };
 
   return (
-    <main className="bg-cream min-h-screen overflow-x-hidden relative">
+    <main className="bg-cream min-h-screen overflow-x-clip relative">
       {/* ─── SVG Noise Filter ─── */}
       <svg className="hidden" width="0" height="0" aria-hidden>
         <filter id="noise">
@@ -181,17 +181,14 @@ export default function LandingPage() {
       <div className="max-w-[430px] mx-auto relative">
         {/* ─── 1 Top Navigation 已删除(Adam 反馈,CRUSH FRAGRANCE 文字标 + 查看示例报告按钮全部移除) ─── */}
 
-        {/* ─── 2 Atmosphere Hero - 高度 40vh(2026-11-03：让主 CTA 进首屏) ─── */}
-        <div
-          className="relative w-full animate-fadeIn"
-          style={{ height: '40vh', minHeight: 280, animationDelay: '60ms' }}
-          aria-label="品牌氛围主视觉"
-        >
-          {/* ─── 顶部胶囊切换：测香 / 今日穿香 / 今日香签 ───
-              三项由 MODES 一处定义，点选即埋 home_tab_view（此前 tab 切换零埋点，
-              无法评估哪个入口有人用）。字长 2/4/4 不等，px-3 + nowrap 保证 390 视口不换行。 */}
-          <div className="absolute top-4 left-0 right-0 flex justify-center z-20">
-            <div className="inline-flex items-center bg-black/25 border border-[#D4A574]/50 rounded-full p-1 backdrop-blur-sm">
+        {/* ─── 顶部胶囊切换：测香 / 今日穿香 / 今日香签（sticky 常驻）───
+            三项由 MODES 一处定义，点选即埋 home_tab_view。
+            ⚠️ h-14 + -mb-14 抵消：容器有真实高度让 sticky 生效，却不占文档流，
+            40vh hero 与主 CTA 的首屏位置不变；pointer-events-none 让容器不吃 hero 点击。
+            ⚠️ main 必须用 overflow-x-clip 而非 hidden —— hidden 会创建滚动容器让 sticky 失效。
+            85% 墨色底保证滚到米白内容区时浅色文字仍清晰。 */}
+        <div className="sticky top-0 z-30 h-14 -mb-14 flex items-start justify-center pt-4 px-4 pointer-events-none">
+          <div className="inline-flex items-center bg-[#2C1810]/85 border border-[#D4A574]/50 rounded-full p-1 backdrop-blur-sm pointer-events-auto">
               {MODES.map((m) => (
                 <button
                   key={m.key}
@@ -210,8 +207,15 @@ export default function LandingPage() {
                   {m.label}
                 </button>
               ))}
-            </div>
           </div>
+        </div>
+
+        {/* ─── 2 Atmosphere Hero - 高度 40vh(2026-11-03：让主 CTA 进首屏) ─── */}
+        <div
+          className="relative w-full animate-fadeIn"
+          style={{ height: '40vh', minHeight: 280, animationDelay: '60ms' }}
+          aria-label="品牌氛围主视觉"
+        >
           {/* 深色渐变背景 */}
           <div
             className="absolute inset-0"
@@ -537,7 +541,7 @@ export default function LandingPage() {
           轻量导语 + 选香模块 + 一条回测香的细链（scent 模式下主 CTA 不在首屏，
           用细链兜住转化，不做白底大按钮）。 */}
       {mode === 'scent' && (
-        <div id="home-mode-content" className="pb-10">
+        <div id="home-mode-content" className="pb-10 scroll-mt-16">
           <div className="px-5 pt-5 text-center">
             <div
               style={{
@@ -582,7 +586,7 @@ export default function LandingPage() {
       )}
 
       {mode === 'daily' && (
-        <div id="home-mode-content">
+        <div id="home-mode-content" className="scroll-mt-16">
           <DailyPanel />
         </div>
       )}
