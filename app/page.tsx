@@ -155,12 +155,16 @@ export default function LandingPage() {
     requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }, [mode]);
 
-  // 吸顶栏：首屏保持透明以留住深色 hero 氛围；一旦滚动整条变实心米白，
-  // 把后面透上来的渐变 / 文字 / 卡片完全挡住（用户要求「不要漏出背景内容」）。
+  // 吸顶栏两态：首屏透明留住深色 hero，滚动后实心米白挡住后面透上来的内容。
+  // ⚠️ 直达 ?mode=scent|daily 时首帧就置实心 + pointer-events-auto，避免自动定位后
+  // 第一个点击被透明态容器吞掉（交互侧验收项）；手动点 tab 仍按实际滚动位置判断。
   // passive scroll 监听；transition-colors 由全局 reduced-motion 规则降级。
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    const m = new URLSearchParams(window.location.search).get('mode');
+    const direct = m === 'scent' || m === 'daily';
+    const onScroll = () => setScrolled(direct || window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -201,36 +205,58 @@ export default function LandingPage() {
       <div className="max-w-[430px] mx-auto relative">
         {/* ─── 1 Top Navigation 已删除(Adam 反馈,CRUSH FRAGRANCE 文字标 + 查看示例报告按钮全部移除) ─── */}
 
-        {/* ─── 顶部胶囊切换：固定吸顶（sticky 常驻 + 滚动后实心）───
-            三项由 MODES 一处定义，点选即埋 home_tab_view。
+        {/* ─── 顶部通栏 tab：贴边全宽、三段等分、整块金选中（2026-12-10 三方设计评审）───
+            三项由 MODES 一处定义，点选即埋 home_tab_view；序号 01/02/03 为 aria-hidden 装饰。
             ⚠️ h-14 + -mb-14 抵消：容器有真实高度让 sticky 生效，却不占文档流，
-            40vh hero 与主 CTA 的首屏位置不变。
+            40vh hero 与主 CTA 的首屏位置不变（CTA top=561）。
             ⚠️ main 必须用 overflow-x-clip 而非 hidden —— hidden 会创建滚动容器让 sticky 失效。
-            ⚠️ 首屏透明留住深色 hero；滚动后整条 bg 实心米白 + 底部细金线，
-            后面的渐变/文字/卡片不再从条内透出来，且吃掉该区域的点击避免误触。 */}
+            ⚠️ 两态：首屏透明（容器 pointer-events-none、米白字 + 浅金线），滚动后实心米白
+            （墨字 + #8E7040 图形线）。选中段两态恒为整块金 + 墨字，不随背景反相。
+            ⚠️ items-stretch 让按钮撑满 56px，天然满足 44px 热区，无需伪元素扩热区。 */}
         <div
-          className={`sticky top-0 z-30 h-14 -mb-14 flex items-start justify-center pt-4 px-4 border-b transition-colors duration-200 ${scrolled ? 'bg-[#FAF3EA] border-[#A8884E]/25 pointer-events-auto' : 'bg-transparent border-transparent pointer-events-none'}`}
+          data-solid={scrolled ? '1' : '0'}
+          className={`home-topbar sticky top-0 z-30 h-14 -mb-14 flex items-stretch transition-colors duration-200 ${scrolled ? 'bg-[#FAF3EA] pointer-events-auto' : 'bg-transparent pointer-events-none'}`}
+          style={{ borderBottom: `1.5px solid ${scrolled ? '#8E7040' : '#D8BE8E'}` }}
         >
-          <div className="inline-flex items-center bg-[#2C1810]/85 border border-[#D4A574]/50 rounded-full p-1 backdrop-blur-sm pointer-events-auto">
-              {MODES.map((m) => (
-                <button
-                  key={m.key}
-                  onClick={() => {
-                    setMode(m.key);
-                    try { track('home_tab_view', { tab: m.key }); } catch { /* 埋点不影响切换 */ }
-                  }}
-                  className="px-3 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap"
+          {MODES.map((m, i) => {
+            const active = mode === m.key;
+            const inactiveColor = scrolled ? 'rgba(44,24,16,.8)' : 'rgba(250,243,234,.8)';
+            return (
+              <button
+                key={m.key}
+                onClick={() => {
+                  setMode(m.key);
+                  try { track('home_tab_view', { tab: m.key }); } catch { /* 埋点不影响切换 */ }
+                }}
+                data-home-tab={m.key}
+                className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 border-0 pointer-events-auto"
+                style={{
+                  fontFamily: 'Noto Sans SC, sans-serif',
+                  background: active ? '#A8884E' : 'transparent',
+                  borderLeft: i ? `0.5px solid ${scrolled ? 'rgba(168,136,78,.3)' : 'rgba(216,190,142,.35)'}` : 'none',
+                }}
+                aria-pressed={active}
+              >
+                <span
+                  aria-hidden
+                  style={{ fontSize: 11, letterSpacing: '0.2em', color: active ? '#2C1810' : inactiveColor }}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span
                   style={{
-                    fontFamily: 'Noto Sans SC, sans-serif',
-                    background: mode === m.key ? '#A8884E' : 'transparent',
-                    color: mode === m.key ? '#FAF3EA' : '#E8D9C4',
+                    fontFamily: 'Noto Serif SC, serif',
+                    fontSize: active ? 16 : 13,
+                    fontWeight: active ? 700 : 400,
+                    color: active ? '#2C1810' : inactiveColor,
+                    whiteSpace: 'nowrap',
                   }}
-                  aria-pressed={mode === m.key}
                 >
                   {m.label}
-                </button>
-              ))}
-          </div>
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* ─── 2 Atmosphere Hero - 高度 40vh(2026-11-03：让主 CTA 进首屏) ─── */}

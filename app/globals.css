@@ -60,6 +60,47 @@
     border-radius: inherit;
   }
 
+  /* ?mode=scent|daily 直达：SSR 首帧的 scrolled 仍是 false，容器会是透明 +
+     pointer-events-none，自动定位后第一个点击会被吞。head 脚本已打 data-home-mode，
+     这里在 hydration 前把首帧补成实心 + 可点；layoutEffect 移除标记后自动失效。 */
+  html[data-home-mode] .home-topbar {
+    background: #FAF3EA !important;
+    border-bottom-color: #8E7040 !important;
+    pointer-events: auto !important;
+  }
+  html[data-home-mode] .home-topbar button span {
+    color: #2C1810 !important;
+  }
+  /* 首帧 tab 选中格也要跟 mode 一致：SSR 静态输出恒为「测香」选中，
+     直达 scent/daily 时先把金块与字号字重挪到目标格，hydration 后标记移除即自动失效。 */
+  html[data-home-mode] [data-home-tab="test"] {
+    background: transparent !important;
+  }
+  html[data-home-mode="scent"] [data-home-tab="scent"],
+  html[data-home-mode="daily"] [data-home-tab="daily"] {
+    background: #A8884E !important;
+  }
+  html[data-home-mode] [data-home-tab="test"] span:last-child {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+  }
+  html[data-home-mode="scent"] [data-home-tab="scent"] span:last-child,
+  html[data-home-mode="daily"] [data-home-tab="daily"] span:last-child {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+  }
+
+  /* 通栏 tab 的焦点环随两态联动：覆盖上面的全局 button:focus-visible，
+     浅金用于深色 hero、墨色用于米白实心态；内缩避免被通栏边界裁切。 */
+  .home-topbar[data-solid="0"] button:focus-visible {
+    outline-color: #D8BE8E;
+    outline-offset: -2px;
+  }
+  .home-topbar[data-solid="1"] button:focus-visible {
+    outline-color: #2C1810;
+    outline-offset: -2px;
+  }
+
   /* 选中色 */
   ::selection {
     background-color: var(--cx-gold-light);
