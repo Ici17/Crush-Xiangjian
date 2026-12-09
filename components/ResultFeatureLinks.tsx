@@ -53,7 +53,7 @@ const ITEMS = [
     href: () => "/?mode=test",
     icon: "✦",
     title: "测香 · 回首页再测一次",
-    sub: "回到测香 tab，从第一题重新出发",
+    sub: "回到测香页，从第一题重新出发",
     bg: "linear-gradient(135deg, #FFF9F2, #FDF8F3)",
   },
 ] as const;

@@ -316,3 +316,31 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── 首页静态预渲染的直达兜底（?mode=scent|daily） ───
+   首页是 ○ Static，SSR HTML 里固定输出「测香」内容；带 mode 参数直达时浏览器先把
+   测香内容画出来，hydration 后才切 tab，出现「先出测香内容再切」的闪现。
+   layout.tsx 的 head 同步脚本先给 <html> 打 data-home-mode：这里在 hydration 前
+   隐藏测香块、显示对应 tab 标题占位；hydration 后 app/page.tsx 移除标记，规则自动失效。 */
+[data-home-ph] {
+  display: none;
+}
+html[data-home-mode] [data-home-test] {
+  display: none !important;
+}
+html[data-home-mode] [data-home-ph] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  color: #2C1810;
+}
+html[data-home-mode="scent"] [data-home-ph]::before {
+  content: "今 日 穿 香";
+}
+html[data-home-mode="daily"] [data-home-ph]::before {
+  content: "今 日 香 签";
+}

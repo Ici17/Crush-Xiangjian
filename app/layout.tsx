@@ -59,6 +59,24 @@ export default function RootLayout({
           rel="stylesheet"
         />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        {/* 首页是静态预渲染，SSR HTML 固定输出「测香」内容。带 ?mode=scent|daily 直达时，
+            在浏览器解析页面内容之前给 <html> 打标记，让 CSS 先隐藏测香块、显示对应
+            tab 标题占位，避免「先出测香内容再切」的闪现。
+            hydration 后由 app/page.tsx 移除该标记；必须同步执行，不能用 next/script。 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                try {
+                  var m = new URLSearchParams(window.location.search).get('mode');
+                  if (m === 'scent' || m === 'daily') {
+                    document.documentElement.setAttribute('data-home-mode', m);
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         {/* Service Worker 注册 */}
         <script
           dangerouslySetInnerHTML={{

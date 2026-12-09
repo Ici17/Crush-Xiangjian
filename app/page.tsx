@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PERSONALITIES, type Personality, getPersonality } from '@/lib/personalities';
@@ -25,6 +25,10 @@ const MODES = [
   { key: 'daily', label: '今日香签' },
 ] as const;
 type HomeMode = (typeof MODES)[number]['key'];
+
+// useLayoutEffect 在 SSR 会告警；服务端退回 useEffect（不执行），客户端仍走 layoutEffect，
+// 保证直达 mode 的切换发生在浏览器绘制之前，不多画一帧「测香」内容。
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * 落地页 - 保留设计师品牌符号 + 恢复原始结构,只压缩 hero 高度
@@ -123,19 +127,24 @@ export default function LandingPage() {
 
   // 支持 ?mode=daily（朋友页 / 结果页 / 选香模块的既有链接）、?mode=scent 与 ?mode=test 直达。
   // 白名单解析：任意字符串都不改 mode，避免脏参数把首页切到空白态。
-  // 注意：刻意不用 useSearchParams —— 它是 CSR bailout hook，会让本页失去静态预渲染
-  useEffect(() => {
+  // ⚠️ 静态预渲染的 SSR HTML 固定输出「测香」内容：layout.tsx 的 head 脚本先打
+  // data-home-mode，让 CSS 隐藏测香块、显示对应标题占位；这里在浏览器绘制前同步切 mode
+  // 并移除标记，用户不会看到「先出测香再切」的闪现。
+  // 注意：刻意不用 useSearchParams —— 它是 CSR bailout hook，会让本页失去静态预渲染。
+  useIsomorphicLayoutEffect(() => {
     if (typeof window === 'undefined') return;
     const m = new URLSearchParams(window.location.search).get('mode');
+    document.documentElement.removeAttribute('data-home-mode');
     // test 也是合法直达值（结果页「测香」入口），与 MODES 白名单保持一致。
     if (m === 'daily' || m === 'scent' || m === 'test') setMode(m);
   }, []);
 
   // 结果页「今日穿香 / 今日香签」卡片直达时，自动定位到对应功能内容，
-  // 不用从 40vh hero 顶部手动下滑。只在首次直达滚一次，手动点 tab 不触发；
+  // 不用从 40vh hero 顶部手动下滑。只在首次直达滚一次，手动点 tab 不触发。
+  // 同样用 layoutEffect + rAF：滚动发生在首帧绘制前，避免「先看到顶部再跳」。
   // behavior:'auto' 无动画，天然兼容 prefers-reduced-motion，无需另判 matchMedia。
   const didAutoScroll = useRef(false);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (didAutoScroll.current || typeof window === 'undefined') return;
     const m = new URLSearchParams(window.location.search).get('mode');
     if (m !== 'scent' && m !== 'daily') return;
@@ -316,7 +325,7 @@ export default function LandingPage() {
           />
         </div>
 
-        {mode === 'test' && (<>
+        {mode === 'test' && (<div data-home-test>
         {/* ─── 3 Main Title Area("Crush / 香鉴" 双行) ─── */}
         <div
           className="px-6 pt-6 pb-2 text-center animate-fadeIn"
@@ -558,7 +567,12 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-      </>)}
+      </div>)}
+
+      {/* 静态预渲染的直达占位：带 ?mode=scent|daily 时 head 脚本已打标记，
+          CSS 隐藏上面的测香块并显示这里；hydration 后标记被移除，此块自动隐藏。
+          刻意放在测香块之外，避免被 display:none 一起藏掉。 */}
+      <div data-home-ph aria-hidden />
 
       </div>
 
