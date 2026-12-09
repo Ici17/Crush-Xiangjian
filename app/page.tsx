@@ -303,6 +303,17 @@ export default function LandingPage() {
           <div className="absolute bottom-0 left-0 right-0 px-5 pb-3">
             <BrandSymbol size="sm" variant="light" />
           </div>
+
+          {/* 滚动后（仅功能 tab）把 hero 装饰层整体盖成米白：
+              本页内容偏短、maxScroll 不够，hero 会残留在实心吸顶栏下方，
+              渐变 / 光斑 / 品牌字会露出来。用不透明遮罩让它融入页面背景，
+              比给内容区加 minHeight 更好（后者会在底部撑出一大片空白）。
+              首屏与测香 tab 完全不受影响；pointer-events-none 不吃点击。 */}
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-200"
+            style={{ background: '#FAF3EA', opacity: scrolled && mode !== 'test' ? 1 : 0 }}
+            aria-hidden
+          />
         </div>
 
         {mode === 'test' && (<>
@@ -553,7 +564,9 @@ export default function LandingPage() {
 
       {/* ─── 今日穿香：独立 tab，不再占测香首屏 ───
           轻量导语 + 选香模块 + 一条回测香的细链（scent 模式下主 CTA 不在首屏，
-          用细链兜住转化，不做白底大按钮）。 */}
+          用细链兜住转化，不做白底大按钮）。
+          内容保持自然高度：不要为消除 hero 残留而加 minHeight/空白占位（底部会留大白），
+          残留统一由 hero 内的米白遮罩处理。 */}
       {mode === 'scent' && (
         <div id="home-mode-content" className="pb-10 scroll-mt-16">
           <div className="px-5 pt-5 text-center">
