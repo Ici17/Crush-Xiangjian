@@ -17,7 +17,7 @@ import { useCopy, pickCopy } from '@/lib/content/useCopy';
 /**
  * 顶部三个入口（2026-11-23 用户定名）：
  * 测香 = 13 题人格测试；今日穿香 = 自主标签选香；今日香签 = 每日抽签仪式。
- * hero 与 tab 常驻，下方内容按 mode 切换；顺序即视觉顺序，别在别处再抄一份。
+ * hero 常驻、底部 tabBar 常驻，内容按 mode 切换；顺序即视觉顺序，别在别处再抄一份。
  */
 const MODES = [
   { key: 'test', label: '测香' },
@@ -25,6 +25,29 @@ const MODES = [
   { key: 'daily', label: '今日香签' },
 ] as const;
 type HomeMode = (typeof MODES)[number]['key'];
+
+/** 底部 tabBar 线性图标：纯 SVG，不引依赖；颜色由 CSS 按选中态控制。 */
+function HomeTabIcon({ mode }: { mode: HomeMode }) {
+  if (mode === 'test') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 3v3M8 6h8l1 4c0 5-3 8-5 11-2-3-5-6-5-11l1-4z" />
+      </svg>
+    );
+  }
+  if (mode === 'scent') {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 21c0-7 3-11 8-13-1 7-4 11-8 13zM12 21C12 14 9 10 4 8c1 7 4 11 8 13z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 4h14v16H5zM9 4v16M13 9h3M13 13h3" />
+    </svg>
+  );
+}
 
 // useLayoutEffect 在 SSR 会告警；服务端退回 useEffect（不执行），客户端仍走 layoutEffect，
 // 保证直达 mode 的切换发生在浏览器绘制之前，不多画一帧「测香」内容。
@@ -140,7 +163,7 @@ export default function LandingPage() {
   }, []);
 
   // 结果页「今日穿香 / 今日香签」卡片直达时，自动定位到对应功能内容，
-  // 不用从 40vh hero 顶部手动下滑。只在首次直达滚一次，手动点 tab 不触发。
+  // 不用从 40vh hero 顶部手动下滑。只在首次直达滚一次，手动点底部导航不触发。
   // 同样用 layoutEffect + rAF：滚动发生在首帧绘制前，避免「先看到顶部再跳」。
   // behavior:'auto' 无动画，天然兼容 prefers-reduced-motion，无需另判 matchMedia。
   const didAutoScroll = useRef(false);
@@ -154,21 +177,6 @@ export default function LandingPage() {
     didAutoScroll.current = true;
     requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }, [mode]);
-
-  // 吸顶栏两态：首屏透明留住深色 hero，滚动后实心米白挡住后面透上来的内容。
-  // ⚠️ 直达 ?mode=scent|daily 时首帧就置实心 + pointer-events-auto，避免自动定位后
-  // 第一个点击被透明态容器吞掉（交互侧验收项）；手动点 tab 仍按实际滚动位置判断。
-  // passive scroll 监听；transition-colors 由全局 reduced-motion 规则降级。
-  const [scrolled, setScrolled] = useState(false);
-  useIsomorphicLayoutEffect(() => {
-    if (typeof window === 'undefined') return;
-    const m = new URLSearchParams(window.location.search).get('mode');
-    const direct = m === 'scent' || m === 'daily';
-    const onScroll = () => setScrolled(direct || window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const handleOpenSheet = (name: string): void => {
     const found = PERSONALITIES.find((p) => p.name === name);
@@ -202,62 +210,14 @@ export default function LandingPage() {
       </svg>
       <div className="fixed inset-0 pointer-events-none z-50" style={{ filter: 'url(#noise)', mixBlendMode: 'multiply' }} aria-hidden />
 
-      <div className="max-w-[430px] mx-auto relative">
+      <div
+        className="max-w-[430px] mx-auto relative"
+        style={{ paddingBottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}
+      >
         {/* ─── 1 Top Navigation 已删除(Adam 反馈,CRUSH FRAGRANCE 文字标 + 查看示例报告按钮全部移除) ─── */}
 
-        {/* ─── 顶部通栏 tab：贴边全宽、三段等分、整块金选中（2026-12-10 三方设计评审）───
-            三项由 MODES 一处定义，点选即埋 home_tab_view；序号 01/02/03 为 aria-hidden 装饰。
-            ⚠️ h-14 + -mb-14 抵消：容器有真实高度让 sticky 生效，却不占文档流，
-            40vh hero 与主 CTA 的首屏位置不变（CTA top=561）。
-            ⚠️ main 必须用 overflow-x-clip 而非 hidden —— hidden 会创建滚动容器让 sticky 失效。
-            ⚠️ 两态：首屏透明（容器 pointer-events-none、米白字 + 浅金线），滚动后实心米白
-            （墨字 + #8E7040 图形线）。选中段两态恒为整块金 + 墨字，不随背景反相。
-            ⚠️ items-stretch 让按钮撑满 56px，天然满足 44px 热区，无需伪元素扩热区。 */}
-        <div
-          data-solid={scrolled ? '1' : '0'}
-          className={`home-topbar sticky top-0 z-30 h-14 -mb-14 flex items-stretch transition-colors duration-200 ${scrolled ? 'bg-[#FAF3EA] pointer-events-auto' : 'bg-transparent pointer-events-none'}`}
-          style={{ borderBottom: `1.5px solid ${scrolled ? '#8E7040' : '#D8BE8E'}` }}
-        >
-          {MODES.map((m, i) => {
-            const active = mode === m.key;
-            const inactiveColor = scrolled ? 'rgba(44,24,16,.8)' : 'rgba(250,243,234,.8)';
-            return (
-              <button
-                key={m.key}
-                onClick={() => {
-                  setMode(m.key);
-                  try { track('home_tab_view', { tab: m.key }); } catch { /* 埋点不影响切换 */ }
-                }}
-                data-home-tab={m.key}
-                className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 border-0 pointer-events-auto"
-                style={{
-                  fontFamily: 'Noto Sans SC, sans-serif',
-                  background: active ? '#A8884E' : 'transparent',
-                  borderLeft: i ? `0.5px solid ${scrolled ? 'rgba(168,136,78,.3)' : 'rgba(216,190,142,.35)'}` : 'none',
-                }}
-                aria-pressed={active}
-              >
-                <span
-                  aria-hidden
-                  style={{ fontSize: 11, letterSpacing: '0.2em', color: active ? '#2C1810' : inactiveColor }}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  style={{
-                    fontFamily: 'Noto Serif SC, serif',
-                    fontSize: active ? 16 : 13,
-                    fontWeight: active ? 700 : 400,
-                    color: active ? '#2C1810' : inactiveColor,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {m.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {/* 首页三模式导航已改为底部 tabBar（2026-12-11，用户选定方案Ⅰ）：
+            顶部不再占任何高度，hero 与主 CTA 首屏位置保持不变；MODES 仍是唯一真源。 */}
 
         {/* ─── 2 Atmosphere Hero - 高度 40vh(2026-11-03：让主 CTA 进首屏) ─── */}
         <div
@@ -339,16 +299,6 @@ export default function LandingPage() {
             <BrandSymbol size="sm" variant="light" />
           </div>
 
-          {/* 滚动后（仅功能 tab）把 hero 装饰层整体盖成米白：
-              本页内容偏短、maxScroll 不够，hero 会残留在实心吸顶栏下方，
-              渐变 / 光斑 / 品牌字会露出来。用不透明遮罩让它融入页面背景，
-              比给内容区加 minHeight 更好（后者会在底部撑出一大片空白）。
-              首屏与测香 tab 完全不受影响；pointer-events-none 不吃点击。 */}
-          <div
-            className="absolute inset-0 pointer-events-none transition-opacity duration-200"
-            style={{ background: '#FAF3EA', opacity: scrolled && mode !== 'test' ? 1 : 0 }}
-            aria-hidden
-          />
         </div>
 
         {mode === 'test' && (<div data-home-test>
@@ -608,7 +558,7 @@ export default function LandingPage() {
           内容保持自然高度：不要为消除 hero 残留而加 minHeight/空白占位（底部会留大白），
           残留统一由 hero 内的米白遮罩处理。 */}
       {mode === 'scent' && (
-        <div id="home-mode-content" className="pb-10 scroll-mt-16">
+        <div id="home-mode-content" className="pb-10 scroll-mt-4">
           <div className="px-5 pt-5 text-center">
             <div
               style={{
@@ -653,10 +603,38 @@ export default function LandingPage() {
       )}
 
       {mode === 'daily' && (
-        <div id="home-mode-content" className="scroll-mt-16">
+        <div id="home-mode-content" className="scroll-mt-4">
           <DailyPanel />
         </div>
       )}
+
+      {/* ─── 首页底部 tabBar（2026-12-11，用户选定方案Ⅰ）───
+          取代原顶部吸通栏：常驻视口底部、米白实心、z-20 让人格 bottom sheet(z-40) 盖住它。
+          ⚠️ MODES 仍是唯一真源，顺序/名称不变；切换继续记 home_tab_view，不新增埋点。
+          ⚠️ 按钮高度由 CSS 保证 ≥56px（44px 热区），iPhone safe-area 由 env() 补足。
+          ⚠️ SSR 首帧选中态由 html[data-home-mode] 的 CSS 兜底，hydration 后标记移除。 */}
+      <nav className="home-bottombar" role="tablist" aria-label="首页功能导航">
+        {MODES.map((m) => {
+          const active = mode === m.key;
+          return (
+            <button
+              key={m.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-home-tab={m.key}
+              onClick={() => {
+                if (mode === m.key) return;
+                setMode(m.key);
+                try { track('home_tab_view', { tab: m.key }); } catch { /* 埋点不影响切换 */ }
+              }}
+            >
+              <HomeTabIcon mode={m.key} />
+              <span>{m.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* ─── 人格 Bottom Sheet(保留 framer-motion) ─── */}
       <AnimatePresence>

@@ -60,45 +60,122 @@
     border-radius: inherit;
   }
 
-  /* ?mode=scent|daily 直达：SSR 首帧的 scrolled 仍是 false，容器会是透明 +
-     pointer-events-none，自动定位后第一个点击会被吞。head 脚本已打 data-home-mode，
-     这里在 hydration 前把首帧补成实心 + 可点；layoutEffect 移除标记后自动失效。 */
-  html[data-home-mode] .home-topbar {
-    background: #FAF3EA !important;
-    border-bottom-color: #8E7040 !important;
-    pointer-events: auto !important;
+  /* 首页底部 tabBar（2026-12-11 用户选定方案Ⅰ）：取代原顶部吸顶通栏。
+     fixed 居中在 430px 容器内；z-20 低于人格 bottom sheet 的 z-40，高于正文。
+     米白实心 + 浅金顶线，常驻且不吃 hero 氛围；safe-area 由 --safe-bottom 补足。 */
+  .home-bottombar {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    z-index: 20;
+    width: 100%;
+    max-width: var(--cx-shell-max);
+    height: calc(56px + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--cx-cream);
+    border-top: 1px solid var(--cx-gold-light);
+    display: flex;
+    align-items: stretch;
   }
-  html[data-home-mode] .home-topbar button span {
-    color: #2C1810 !important;
+  .home-bottombar button {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    border: 0;
+    background: transparent;
+    color: var(--cx-ink);
+    opacity: 0.62;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
   }
-  /* 首帧 tab 选中格也要跟 mode 一致：SSR 静态输出恒为「测香」选中，
-     直达 scent/daily 时先把金块与字号字重挪到目标格，hydration 后标记移除即自动失效。 */
-  html[data-home-mode] [data-home-tab="test"] {
-    background: transparent !important;
+  .home-bottombar button svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--cx-ink);
   }
-  html[data-home-mode="scent"] [data-home-tab="scent"],
-  html[data-home-mode="daily"] [data-home-tab="daily"] {
-    background: #A8884E !important;
+  .home-bottombar button span {
+    font-family: "Noto Sans SC", sans-serif;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
   }
-  html[data-home-mode] [data-home-tab="test"] span:last-child {
-    font-size: 13px !important;
-    font-weight: 400 !important;
+  .home-bottombar button[aria-selected="true"] {
+    opacity: 1;
+    color: #8E7040;
   }
-  html[data-home-mode="scent"] [data-home-tab="scent"] span:last-child,
-  html[data-home-mode="daily"] [data-home-tab="daily"] span:last-child {
-    font-size: 16px !important;
-    font-weight: 700 !important;
+  .home-bottombar button[aria-selected="true"] svg {
+    stroke: var(--cx-gold);
+  }
+  .home-bottombar button[aria-selected="true"] span {
+    font-family: "Noto Serif SC", serif;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  /* 选中项顶部短金线：底部导航的标准选中信号，比只改文字色更容易被扫到 */
+  .home-bottombar button[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 32px;
+    height: 2px;
+    background: var(--cx-gold);
+  }
+  .home-bottombar button:focus-visible {
+    outline-color: #8E7040;
+    outline-offset: -2px;
   }
 
-  /* 通栏 tab 的焦点环随两态联动：覆盖上面的全局 button:focus-visible，
-     浅金用于深色 hero、墨色用于米白实心态；内缩避免被通栏边界裁切。 */
-  .home-topbar[data-solid="0"] button:focus-visible {
-    outline-color: #D8BE8E;
-    outline-offset: -2px;
+  /* ?mode=scent|daily 直达：首页静态预渲染的 SSR 首帧恒为「测香」选中。
+     head 脚本打 data-home-mode，这里在 hydration 前把选中态挪到目标格；
+     layoutEffect 移除标记后规则自动失效。 */
+  html[data-home-mode] .home-bottombar [data-home-tab="test"] {
+    opacity: 0.62 !important;
+    color: var(--cx-ink) !important;
   }
-  .home-topbar[data-solid="1"] button:focus-visible {
-    outline-color: #2C1810;
-    outline-offset: -2px;
+  html[data-home-mode] .home-bottombar [data-home-tab="test"] svg {
+    stroke: var(--cx-ink) !important;
+  }
+  html[data-home-mode] .home-bottombar [data-home-tab="test"] span {
+    font-family: "Noto Sans SC", sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+  }
+  html[data-home-mode="scent"] .home-bottombar [data-home-tab="scent"],
+  html[data-home-mode="daily"] .home-bottombar [data-home-tab="daily"] {
+    opacity: 1 !important;
+    color: #8E7040 !important;
+  }
+  html[data-home-mode="scent"] .home-bottombar [data-home-tab="scent"] svg,
+  html[data-home-mode="daily"] .home-bottombar [data-home-tab="daily"] svg {
+    stroke: var(--cx-gold) !important;
+  }
+  html[data-home-mode="scent"] .home-bottombar [data-home-tab="scent"] span,
+  html[data-home-mode="daily"] .home-bottombar [data-home-tab="daily"] span {
+    font-family: "Noto Serif SC", serif !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+  }
+  html[data-home-mode] .home-bottombar [data-home-tab="test"]::before {
+    content: none !important;
+  }
+  html[data-home-mode="scent"] .home-bottombar [data-home-tab="scent"]::before,
+  html[data-home-mode="daily"] .home-bottombar [data-home-tab="daily"]::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 32px !important;
+    height: 2px !important;
+    background: var(--cx-gold) !important;
   }
 
   /* 选中色 */
