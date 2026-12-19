@@ -30,6 +30,7 @@ import CollapsibleSection from '@/components/CollapsibleSection';
 import ResultSectionNav, { type NavStatus } from '@/components/ResultSectionNav';
 import { isPromoFree, getPromoRemainingMs } from '@/lib/payment';
 import { SECTIONS } from '@/lib/resultSections';
+import { getPerfumeCardQuote } from '@/lib/perfumeCardQuotes';
 import { ScentPreferenceBar } from '@/components/ScentPreferenceBar';
 import SaveCardButton from '@/components/SaveCardButton';
 
@@ -200,7 +201,7 @@ export default function UnlockedContent({
         {/* hscroll-fade-r：横滑列表在视口边缘的右侧渐隐，避免下一张卡被硬切在半句文案中间 */}
         <div className="flex gap-3.5 overflow-x-auto no-scrollbar px-1 hscroll-fade-r">
           {perfumes.map((p) => (
-            <PerfumeCard key={p.name} perfume={p} direction={personality.direction} />
+            <PerfumeCard key={p.name} perfume={p} direction={personality.direction} personalityName={personalityName} />
           ))}
         </div>
       </section>
@@ -493,7 +494,7 @@ function NoteTier({
   );
 }
 
-function PerfumeCard({ perfume, direction }: { perfume: PerfumeDetail; direction: string }) {
+function PerfumeCard({ perfume, direction, personalityName }: { perfume: PerfumeDetail; direction: string; personalityName: string }) {
   const family = detectFamily(direction, perfume.top);
   const color = FAMILY_COLORS[family];
   const bg = FAMILY_BG[family];
@@ -569,7 +570,7 @@ function PerfumeCard({ perfume, direction }: { perfume: PerfumeDetail; direction
           overflow: 'hidden',
         }}
       >
-        {perfume.quote}
+        {getPerfumeCardQuote(personalityName, perfume.name, perfume.quote)}
       </p>
     </article>
   );

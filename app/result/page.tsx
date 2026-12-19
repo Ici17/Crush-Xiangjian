@@ -31,6 +31,7 @@ import {
   RADAR_DIM_LABELS,
 } from '@/lib/personalities';
 import { PERSONALITY_TYPES } from '@/lib/data';
+import { getPerfumeCardQuote } from '@/lib/perfumeCardQuotes';
 import { useInviteStatus, setAsInviter, encodeInvite } from '@/lib/inviteState';
 import PaymentModal, { type PaymentContext } from '@/components/PaymentModal';
 import UnlockedContent, { detectFamily, FAMILY_COLORS, FAMILY_BG } from '@/components/UnlockedContent';
@@ -916,7 +917,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
                             overflow: 'hidden',
                           }}
                         >
-                          {rec.quote}
+                          {getPerfumeCardQuote(personalityName, rec.name, rec.quote)}
                         </div>
                       </div>
                       <button
@@ -955,7 +956,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
                           overflow: 'hidden',
                         }}
                       >
-                        {rec.quote}
+                        {getPerfumeCardQuote(personalityName, rec.name, rec.quote)}
                       </div>
                     </>
                   )}
