@@ -21,8 +21,6 @@ import {
   getShareQuote,
   getSharePerfumeReason,
   getSimilarPersonalities,
-  getParseQuote,
-  getUsagePhilosophy,
   STORAGE_KEYS,
   TIER_META,
   type Recommendation,
@@ -31,7 +29,8 @@ import {
   RADAR_DIM_LABELS,
 } from '@/lib/personalities';
 import { PERSONALITY_TYPES } from '@/lib/data';
-import { getPerfumeCardQuote } from '@/lib/perfumeCardQuotes';
+import { getDynamicCardQuote } from '@/lib/resultCopy/cards';
+import { getResultCopy } from '@/lib/resultCopy';
 import { useInviteStatus, setAsInviter, encodeInvite } from '@/lib/inviteState';
 import PaymentModal, { type PaymentContext } from '@/components/PaymentModal';
 import UnlockedContent, { detectFamily, FAMILY_COLORS, FAMILY_BG } from '@/components/UnlockedContent';
@@ -125,6 +124,8 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
   const [personalityName, setPersonalityName] = useState<string>('暗流'); // 黄金兜底人格兜底
   const [radarData, setRadarData] = useState(getRadarScores('暗流')); // 黄金兜底雷达兜底
   const [pathLabels, setPathLabels] = useState<string[]>([]);
+  // 表达层文案：真实答题信号驱动；无信号（demo/SSR/清缓存）自动回落到静态表
+  const resultCopy = useMemo(() => getResultCopy(personalityName), [personalityName]);
   const [revealed, setRevealed] = useState(false);
   const [showUntestedHint, setShowUntestedHint] = useState(false); // 裸开 / 无测试记录时提示示例人格
   // 中途挽留接受的「快速版结果」：必须显式标注，不能让用户误以为是完整 13 题的结果
@@ -783,7 +784,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
           {/* ━━━ 解析金句（雷达图语义簇内的附属块）━━━ */}
           <div className="mt-6 mb-6 text-center">
             <p className="font-serif text-amber-700/80 italic leading-6" style={{ fontSize: '13px' }}>
-              {getParseQuote(personalityName)}
+              {resultCopy.parseQuote}
             </p>
           </div>
 
@@ -829,7 +830,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             三支香气，与你的灵魂产生共振
           </p>
           <div className="flex gap-4 overflow-x-auto no-scrollbar hscroll-fade-r px-1">
-            {recommendations.map((rec) => {
+            {recommendations.map((rec, recIndex) => {
               // 展示角色用 role（方案 B：本命香可能来自 advanced 池，tier 是真实档位）
               const isSignature = rec.role === 'signature';
               const tierLabel =
@@ -917,7 +918,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
                             overflow: 'hidden',
                           }}
                         >
-                          {getPerfumeCardQuote(personalityName, rec.name, rec.quote)}
+                          {getDynamicCardQuote(personalityName, rec.name, rec.quote, recIndex)}
                         </div>
                       </div>
                       <button
@@ -956,7 +957,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
                           overflow: 'hidden',
                         }}
                       >
-                        {getPerfumeCardQuote(personalityName, rec.name, rec.quote)}
+                        {getDynamicCardQuote(personalityName, rec.name, rec.quote, recIndex)}
                       </div>
                     </>
                   )}
@@ -1075,7 +1076,7 @@ export function ResultInner({ mode }: { mode: 'free' | 'full' }) {
             <span className="h-px w-6 bg-amber-400" />
           </div>
           <p className="text-amber-800 italic text-center" style={{ fontSize: '16px', lineHeight: 1.75 }}>
-            {getUsagePhilosophy(personalityName)}
+            {resultCopy.philosophy}
           </p>
         </section>
         </FreeBlockLink>

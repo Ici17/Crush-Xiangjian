@@ -11,9 +11,6 @@ import {
   getContrastScent,
   getUsageGuide,
   getPersonality,
-  getScentAdvice,
-  getParseQuote,
-  getUsagePhilosophy,
   RADAR_DIMS,
   RADAR_DIM_LABELS,
   type RadarDim,
@@ -30,7 +27,8 @@ import CollapsibleSection from '@/components/CollapsibleSection';
 import ResultSectionNav, { type NavStatus } from '@/components/ResultSectionNav';
 import { isPromoFree, getPromoRemainingMs } from '@/lib/payment';
 import { SECTIONS } from '@/lib/resultSections';
-import { getPerfumeCardQuote } from '@/lib/perfumeCardQuotes';
+import { getDynamicCardQuote } from '@/lib/resultCopy/cards';
+import { getResultCopy, GUIDE_MODULES } from '@/lib/resultCopy';
 import { ScentPreferenceBar } from '@/components/ScentPreferenceBar';
 import SaveCardButton from '@/components/SaveCardButton';
 
@@ -84,20 +82,25 @@ export default function UnlockedContent({
   friendHref?: string;
 }) {
   const personality = useMemo(() => getPersonality(personalityName), [personalityName]);
+  // 表达层文案：真实答题信号驱动；无信号（demo/SSR/清缓存）自动回落到静态表
+  const resultCopy = useMemo(() => getResultCopy(personalityName), [personalityName]);
   const perfumes = useMemo(
     () => providedPerfumes ?? getPerfumeDetails(personalityName),
     [providedPerfumes, personalityName]
   );
   const hidden = useMemo(() => getHiddenFace(personalityName), [personalityName]);
-  const blueprint = useMemo(() => getScentBlueprint(personalityName), [personalityName]);
-  const contrast = useMemo(() => getContrastScent(personalityName), [personalityName]);
+  const blueprint = useMemo(() => ({ ...getScentBlueprint(personalityName), signature: resultCopy.blueprintSignature }), [personalityName, resultCopy]);
+  const contrast = useMemo(() => ({ ...getContrastScent(personalityName), why: resultCopy.contrastWhy }), [personalityName, resultCopy]);
   // A 组卖点：反差香卡导出（属解锁内容 —— 付费后才有东西可晒，不作免费物料发放）
   const contrastParams = useMemo(
     () => new URLSearchParams({ scene: 'contrast', name: personalityName }),
     [personalityName]
   );
-  const guide = useMemo(() => getUsageGuide(personalityName), [personalityName]);
-  const advice = useMemo(() => getScentAdvice(personalityName), [personalityName]);
+  // 场景/图标沿用 getUsageGuide，文案改由答题信号编排（同屏 4 块各自独立成句）
+  const guide = useMemo(
+    () => getUsageGuide(personalityName).map((tip, i) => ({ ...tip, text: resultCopy[GUIDE_MODULES[i]] ?? tip.text })),
+    [personalityName, resultCopy]
+  );
 
   const radarGrid = useMemo(
     () =>
@@ -177,7 +180,7 @@ export default function UnlockedContent({
         {/* ━━━ 解析金句（雷达图语义簇内的附属块）━━━ */}
         <div className="mt-6 mb-6 text-center">
           <p className="font-serif text-amber-700/80 italic leading-7" style={{ fontSize: '14px' }}>
-            {getParseQuote(personalityName)}
+            {resultCopy.parseQuote}
           </p>
         </div>
       </section>
@@ -200,8 +203,8 @@ export default function UnlockedContent({
         </p>
         {/* hscroll-fade-r：横滑列表在视口边缘的右侧渐隐，避免下一张卡被硬切在半句文案中间 */}
         <div className="flex gap-3.5 overflow-x-auto no-scrollbar px-1 hscroll-fade-r">
-          {perfumes.map((p) => (
-            <PerfumeCard key={p.name} perfume={p} direction={personality.direction} personalityName={personalityName} />
+          {perfumes.map((p, cardSlot) => (
+            <PerfumeCard key={p.name} perfume={p} direction={personality.direction} personalityName={personalityName} cardSlot={cardSlot} />
           ))}
         </div>
       </section>
@@ -242,7 +245,7 @@ export default function UnlockedContent({
           className="text-amber-800 italic text-center mb-6"
           style={{ fontSize: '16px', lineHeight: 1.75 }}
         >
-          {getUsagePhilosophy(personalityName)}
+          {resultCopy.philosophy}
         </p>
         <CollapsibleBlock collapsedHeight={112} moreLabel="查看各场合用法">
           <div className="space-y-3">
@@ -275,10 +278,10 @@ export default function UnlockedContent({
             · {RADAR_DIM_LABELS[getTopDimName(radarData)] ?? getTopDimName(radarData)} 是你的舒适区
           </li>
           <li className="text-sm text-amber-800" style={{ lineHeight: 1.7 }}>
-            · {advice.explore1}
+            · {resultCopy.explore1}
           </li>
           <li className="text-sm text-amber-800" style={{ lineHeight: 1.7 }}>
-            · {advice.explore2}
+            · {resultCopy.explore2}
           </li>
         </ul>
         </CollapsibleSection>
@@ -295,19 +298,19 @@ export default function UnlockedContent({
           <div className="bg-white border border-amber-100 rounded-xl p-4">
             <h4 className="font-serif text-sm font-medium text-amber-950 mb-2">初次见面</h4>
             <p className="text-sm text-amber-800 leading-relaxed">
-              {advice.firstMeeting}
+              {resultCopy.firstMeeting}
             </p>
           </div>
           <div className="bg-white border border-amber-100 rounded-xl p-4">
             <h4 className="font-serif text-sm font-medium text-amber-950 mb-2">亲密关系</h4>
             <p className="text-sm text-amber-800 leading-relaxed">
-              {advice.intimateRelation}
+              {resultCopy.intimateRelation}
             </p>
           </div>
         </div>
         <p className="text-sm text-amber-800 leading-relaxed">
           <span className="font-serif font-medium text-amber-950">香气建议：</span>
-          {advice.relationAdvice}
+          {resultCopy.relationAdvice}
         </p>
         {/* F3：更深一层（离线生成，查不到就不渲染；整体收起，提示行挂 AI 标识） */}
         <CollapsibleSection title="更深一层" moreLabel="展开" aiGenerated>
@@ -341,7 +344,7 @@ export default function UnlockedContent({
           className="leading-relaxed mb-6"
           style={{ fontSize: '15px', lineHeight: 1.75, color: 'rgba(212,165,116,0.9)' }}
         >
-          {hidden.content}
+          {resultCopy.hiddenFace}
         </p>
         <div className="flex flex-wrap gap-2 mb-6">
           {hidden.traits.map((t) => (
@@ -494,7 +497,7 @@ function NoteTier({
   );
 }
 
-function PerfumeCard({ perfume, direction, personalityName }: { perfume: PerfumeDetail; direction: string; personalityName: string }) {
+function PerfumeCard({ perfume, direction, personalityName, cardSlot }: { perfume: PerfumeDetail; direction: string; personalityName: string; cardSlot: number }) {
   const family = detectFamily(direction, perfume.top);
   const color = FAMILY_COLORS[family];
   const bg = FAMILY_BG[family];
@@ -570,7 +573,7 @@ function PerfumeCard({ perfume, direction, personalityName }: { perfume: Perfume
           overflow: 'hidden',
         }}
       >
-        {getPerfumeCardQuote(personalityName, perfume.name, perfume.quote)}
+        {getDynamicCardQuote(personalityName, perfume.name, perfume.quote, cardSlot)}
       </p>
     </article>
   );

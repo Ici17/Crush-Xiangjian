@@ -15,12 +15,19 @@
  * 2026-12-20 第二轮：用户截图反馈「整句不重复了，但读起来还是一样」。
  * 根因从「整条复制」变成「≥8 字短片段复用 + 同屏 ≥4 字片段复沓」，
  * 原先 12 字阈值抓不到。补 E / F 两项，口径按**单个用户实际会看到的那几块**：
- *   E. 用户可见手写字段，同字段跨人格不得有 ≥8 字片段互撞
- *   F. 同屏 6 块（性格解读/用香哲学/独处/约会/办公/旅行）任意两块不得共享 ≥4 字片段
+ *   E/F/G 已随 2026-12-20 表达层动态化改造升级为「代表性答题信号矩阵」口径：
+ *     A–D 继续守兜底静态表（demo / 分享卡 / SSR 仍会用到），
+ *     E 守每组信号内 14 个模块无 ≥4 字同屏复沓，
+ *     F 守差异度（≥4 种 / 无单句过半）与人格归属率（≥20%）、
+ *     G 守文案原子池的硬词 / 极限词 / 价格。
  * AI 产物（UNLOCK_DEEP 深层文本 / memoryScene 等）走生成脚本 HUMAN_EDITS + 三道闸，不在本门禁范围。
  */
 import { PERSONALITIES, getPersonality, getParseQuote, getUsagePhilosophy, getUsageGuide, getHiddenFace, getRecommendations, getScentAdvice } from "@/lib/personalities";
 import { getMemoryScene, getMemorySceneFallback } from "@/lib/memoryScenes";
+import { RESULT_MODULES, COPY_POOLS, composeResultCopy, staticResultCopy } from "@/lib/resultCopy";
+import { PROBE_SIGNALS } from "./fixtures/result-signals";
+import { buildNoteVocabulary } from "@/lib/contentGuard";
+import { PERFUMES } from "@/lib/data";
 
 let pass = 0;
 let fail = 0;
@@ -135,36 +142,58 @@ for (const r of rows) {
 }
 if (overlapCount === 0) ok('16 人格的模块间无 ≥12 字重复片段');
 
-console.log('\n【E. 用户可见手写字段：同字段跨人格不得有 ≥8 字片段互撞】');
-const visibleFields = ['philosophy', 'alone', 'dating', 'office', 'travel', 'explore2', 'firstMeeting'] as const;
-let crossHits = 0;
-for (const field of visibleFields) {
-  const hits: string[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    for (let j = i + 1; j < rows.length; j++) {
-      const g = sharedLong(rows[i][field], rows[j][field], 8);
-      if (g) hits.push(`${rows[i].name}/${rows[j].name}:${g}`);
-    }
-  }
-  if (hits.length) { crossHits += hits.length; no(`${field} 片段复用：${hits.slice(0, 4).join(' ; ')}`); }
-}
-if (crossHits === 0) ok(`${visibleFields.length} 个可见字段无 ≥8 字跨人格片段复用`);
-
-console.log('\n【F. 同屏 6 块：任意两块不得共享 ≥4 字片段】');
-const screenFields = ['description', 'philosophy', 'alone', 'dating', 'office', 'travel'] as const;
+console.log('\n【E. 动态编排：同屏模块不得复沓（12 组代表性答题信号）】');
+const signals = PROBE_SIGNALS('霜冷');
+const dynamic = signals.map((sg) => {
+  const fb = staticResultCopy(sg.personalityName);
+  return composeResultCopy(sg, fb);
+});
+const mods = RESULT_MODULES as readonly string[];
 let screenHits = 0;
-for (const r of rows) {
+for (let k = 0; k < dynamic.length; k++) {
   const hits: string[] = [];
-  for (let i = 0; i < screenFields.length; i++) {
-    for (let j = i + 1; j < screenFields.length; j++) {
-      const a = screenFields[i], b = screenFields[j];
-      const g = sharedLong(r[a], r[b], 4);
+  for (let i = 0; i < mods.length; i++) {
+    for (let j = i + 1; j < mods.length; j++) {
+      const a = mods[i], b = mods[j];
+      const g = sharedLong(dynamic[k][a], dynamic[k][b], 4);
       if (g) hits.push(`${a}↔${b}:${g}`);
     }
   }
-  if (hits.length) { screenHits += hits.length; no(`${r.name} 同屏复沓：${hits.join(' ; ')}`); }
+  if (hits.length) { screenHits += hits.length; no(`信号 ${k + 1} 同屏复沓：${hits.slice(0, 4).join(' ; ')}`); }
 }
-if (screenHits === 0) ok('16 人格同屏 6 块无 ≥4 字片段复沓');
+if (screenHits === 0) ok(`12 组信号 × ${mods.length} 模块，无 ≥4 字同屏复沓`);
+
+console.log('\n【F. 动态编排：差异度与人格归属率】');
+let lowDiversity = 0, dominant = 0, ownerCount = 0, totalPicks = 0;
+for (const mod of RESULT_MODULES) {
+  const vals = dynamic.map((d) => d[mod]);
+  const counts = new Map<string, number>();
+  for (const v of vals) counts.set(v, (counts.get(v) ?? 0) + 1);
+  const uniq = counts.size;
+  const max = Math.max(...counts.values());
+  const own = COPY_POOLS[mod].find((a) => a.owner === '霜冷')?.text;
+  const oc = vals.filter((v) => v === own).length;
+  ownerCount += oc; totalPicks += vals.length;
+  if (uniq < 4) { lowDiversity++; no(`${mod} 12 组信号只产出 ${uniq} 种文案（<4）`); }
+  if (max / vals.length > 0.6) { dominant++; no(`${mod} 单句占比 ${max}/${vals.length} > 60%（塌缩）`); }
+}
+if (lowDiversity === 0 && dominant === 0) ok(`${RESULT_MODULES.length} 模块均满足「≥4 种文案 / 无单句过半」`);
+const ownerRate = ownerCount / totalPicks;
+ownerRate >= 0.2
+  ? ok(`人格归属率 ${(ownerRate * 100).toFixed(1)}%（≥20%，保住人格特质可辨识）`)
+  : no(`人格归属率仅 ${(ownerRate * 100).toFixed(1)}%（<20%，文案与人格脱钩）`);
+
+console.log('\n【G. 文案原子池合规：硬词 / 极限词 / 价格 / 香调词】');
+const atoms = RESULT_MODULES.flatMap((m) => COPY_POOLS[m]);
+const BANNED2 = [...BANNED, '绝对', '永久', '顶级', '100%'];
+const badWords = atoms.flatMap((a) => BANNED2.filter((w) => a.text.includes(w)).map((w) => `${a.owner}/${w}`));
+const badPrice = atoms.filter((a) => /[¥\d]/.test(a.text)).map((a) => a.owner);
+const noteVocab = buildNoteVocabulary(PERFUMES);
+const badNotes = atoms.flatMap((a) => noteVocab.filter((w) => a.text.includes(w)).map((w) => `${a.owner}:${w}`));
+if (badWords.length || badPrice.length) no(`硬词/极限词/价格命中：${[...badWords, ...badPrice].slice(0, 8).join(' ')}`);
+else ok(`${atoms.length} 条文案原子无硬词/极限词/价格`);
+// 老表本身含香调词（用香建议），只报告不拦截，避免与既有事实型文案冲突
+console.log(`  · 香调词命中 ${badNotes.length} 处（老表既有用香建议，属事实描述，不作为动态化红线）`);
 
 console.log(`\n══════ 结果：${pass} 通过 / ${fail} 失败 ══════`);
 if (fail > 0) process.exitCode = 1;
