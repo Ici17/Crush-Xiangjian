@@ -151,10 +151,75 @@ const MAISON_MARGIELA: StoryFn[] = [
   (p) => `安静得像某个午后的光，落在你身上就不肯走。你那份${p.trait}，从来不必急着证明自己。`,
 ];
 
-// Fallback（无匹配品牌时）：仍走气味签名框架，且点名用户自己的特质
-const FALLBACK_STORIES: StoryFn[] = [
-  (p) => `你身上有种说不清的特别，像一阵路过却让人记住的风。而当那阵风里浮起你独有的${p.trait}，熟悉你的人，就知道是你。`,
-];
+// ⚠️ 2026-12-20：原来 12/16 人格共用下面这一句 FALLBACK_STORIES，只换 ${trait}，
+//    用户实测「好几个性格文案一样」。改为 16 人格各有 2 条独立叙事，
+//    仍按 perfume 种子选变体，但骨架不再跨人格复用。
+const PERSONALITY_STORIES: Record<string, StoryFn[]> = {
+  暗流: [
+    () => '有些话你留在散场以后再说，像把灯调暗才肯显形的旧照片。那份克制的深情不向谁证明，只等一个愿意久坐的人。',
+    () => '你习惯把最真的反应往后放，先给场面一个体面的答案。等屋里只剩自己，那层安静才慢慢浮出轮廓，像水底的另一座城。',
+  ],
+  荒岛: [
+    () => '你最怕的不是一个人走，是路线被人排满。包里永远留着一张没写目的地的纸，风一吹，你就知道自己还可以出发。',
+    () => '热闹散得很快，你却能在陌生街角待很久。自由对你不是远方，是随时可以改主意的那一小块空白。',
+  ],
+  残温: [
+    () => '你先递出温柔，却很少问自己累不累。夜里替别人悬着的心终于放下时，才发现那份暖也需要有人接住。',
+    () => '你把照顾别人练成了本能，连退让都显得自然。可真正让你放松的，是有人先说：今天换我来。',
+  ],
+  裂岸: [
+    () => '人一散，你还在确认最后一盏灯有没有关。扛起方向久了，连放松都像失职，可世界并没有等你签字才肯天亮。',
+    () => '你习惯先把路指给别人，自己的疲惫留到深夜处理。其实偶尔不掌舵，船也不会偏航。',
+  ],
+  寒岭: [
+    () => '想清楚再回答，是你给情绪留的礼节。别人看见冷静，你却知道那里面藏着很多没来得及说出口的认真。',
+    () => '你在凌晨把一个问题拆到最细，像给世界做一次安静的体检。能陪你谈到最后的人，往往不是最吵的那个。',
+  ],
+  极夜: [
+    () => '一处没对齐的细节，会让你整晚都不踏实。那不是较劲，是你对自己有一把看不见的尺，量过才肯放过。',
+    () => '你把标准收得很紧，旁人只看见结果漂亮。只有你知道，漂亮后面是很多次没人注意的返工。',
+  ],
+  砾迹: [
+    () => '肩膀先垮下来，你才承认自己累了。守时守信久了，连沉默都像承诺，可你也需要有人替你守一次。',
+    () => '你从不把话说满，做了才算数。那份可靠落在别人眼里很轻，落在自己身上却很沉。',
+  ],
+  冲浪: [
+    () => '最热闹的人，回到房间也会忽然安静。你把活力当作和世界打招呼的方式，却不一定想让谁真的走进来。',
+    () => '你总在计划下一程，像风不肯在一个地方久留。可偶尔停下来，你也会羡慕那些愿意把日子坐热的人。',
+  ],
+  温砾: [
+    () => '点菜时你会先问别人想吃什么，久了连自己的口味都记淡了。那份热情不是没边界，只是太怕被落下。',
+    () => '你善于把气氛焐热，却很少把疲惫说出口。真正让你放松的，是有人不问你今天开不开心，只把椅子挪近一点。',
+  ],
+  空号: [
+    () => '你删掉的不是人，是那些需要反复解释的关系。留下来的不多，但每一个都经得起沉默。',
+    () => '你把朋友圈收得很窄，不是冷漠，是终于明白注意力该给谁。安静里，你反而听得更清楚。',
+  ],
+  冷砚: [
+    () => '比起热闹，你更受不了差不多。一个字距不对，就能让你把整页重排，那种挑剔不是傲慢，是眼睛有自己的秩序。',
+    () => '你不急着表明品味，东西摆在那里，懂的人自然会停。你的距离感不是墙，是一道只让同频的人通过的门。',
+  ],
+  渊海: [
+    () => '深水不响，你早就不急着让人听懂。能说清的部分说给近处的人，剩下的交给时间，它在你心里有自己的潮汐。',
+    () => '你习惯先看见十年后，再回头看今天。别人以为你慢热，其实你只是把话放进了更长的坐标里。',
+  ],
+  沉湾: [
+    () => '一桌人里，你先注意到谁没动筷子。那种细腻不是训练出来的，是你天生会把别人的沉默读成一句话。',
+    () => '你接住过很多没说出口的情绪，却常忘记自己也会累。夜深时，你也需要一个不用解释的岸。',
+  ],
+  霜冷: [
+    () => '你把情绪调成静音，久了连自己都以为那里没有波澜。直到某个不被需要的夜晚，才发现可靠也会冷，暖意也需要一个出口。',
+    () => '你把该扛的都扛了，不邀功也不解释。偶尔有人递来一点暖，你反倒愣住，像不知道该怎么接住好意。',
+  ],
+  荒原: [
+    () => '你给未来留了一扇侧门，不随大流去换一张安稳的通行证。那点不肯折价的心气，偶尔也让你在夜里觉得轻，却从没让你后悔。',
+    () => '你相信纯粹的东西还在，所以不肯太早妥协。孤单有时是代价，但也是你保住那点浪漫的方式。',
+  ],
+  烬生: [
+    () => '你先把场子圆好，回房间才自己消化。内心那点火不常拿出来，留给真正懂的人，才愿意亮一小会儿。',
+    () => '温柔得体是你的外壳，里面那点坚持从不喧哗。时间久了，靠近的人会发现，你其实比看起来更倔。',
+  ],
+};
 
 const BRAND_STORIES: Record<string, StoryFn[]> = {
   Byredo: BYREDO,
@@ -216,18 +281,18 @@ export function getMemoryScene(
 
   const moodKey = getDominantMoodKey(perfume.notesStructured);
 
-  const pool = BRAND_STORIES[perfume.brand] || FALLBACK_STORIES;
+  // ⚠️ 人格专属池优先：香水品牌只作为二次种子来源，不再让 12/16 人格共用同一句 fallback。
+  const pool = PERSONALITY_STORIES[personalityName] ?? BRAND_STORIES[perfume.brand] ?? [];
   const seed = hash(`${personalityName}|${perfume.brand}|${perfume.name}|${moodKey}`);
-  const fn = pool[pickIndex(pool, seed, description, moodKey)];
+  const fn = pool.length ? pool[pickIndex(pool, seed, description, moodKey)] : PERSONALITY_STORIES['暗流'][0];
 
   const text = fn({ personality: personalityName, description, direction, moodKey, perfume: perfume.name, trait, tagline });
   return { description: text };
 }
 
 export function getMemorySceneFallback(personalityName: string): MemoryScene {
-  const personality = PERSONALITIES.find((p) => p.name === personalityName);
-  const d = personality?.description || '';
-  const direction = personality?.direction || '';
-  const trait = direction.includes('（') ? direction.split('（')[0] : direction;
-  return { description: `你身上有种说不清的特别，像一阵路过却让人记住的风。而当那阵风里浮起你独有的${trait}，熟悉你的人，就知道是你。${d}` };
+  // 不再回退到「你身上有种说不清的特别…」通用句，也不再拼接 description
+  //（那会让「专属记忆」和「性格解读」读起来像同一段）。
+  const pool = PERSONALITY_STORIES[personalityName] ?? PERSONALITY_STORIES['暗流'];
+  return { description: pool[0]({ personality: personalityName, description: '', direction: '', tagline: '', perfume: '', trait: '', moodKey: '' }) };
 }
